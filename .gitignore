@@ -1,0 +1,6 @@
+/material
+*.md
+!README.md
+*.sql
+/admin
+.env
