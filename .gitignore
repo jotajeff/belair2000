@@ -1,6 +1,7 @@
 /material
+/storage
+/admin
 *.md
 !README.md
 *.sql
-/admin
 .env
