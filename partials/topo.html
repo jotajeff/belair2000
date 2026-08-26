@@ -1,0 +1,188 @@
+<!doctype html>
+<html>
+  <head>
+    <!--  -->
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="generator" content="" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, minimum-scale=1"
+    />
+    <link
+      rel="shortcut icon"
+      href="https://bluo.com.br/belair/assets/images/logo-281x128.png-118x54.png"
+      type="image/x-icon"
+    />
+    <meta
+      name="description"
+      content="Há mais de 20 anos, trabalhamos para oferecer peças automotivas de qualidade e atendimento que entende as necessidades de cada cliente."
+    />
+
+    <title>Belair</title>
+    <link
+      rel="stylesheet"
+      href="./assets/web/assets/mobirise-icons2/mobirise2.css"
+    />
+    <link
+      rel="stylesheet"
+      href="./assets/web/assets/mobirise-icons/mobirise-icons.css"
+    />
+    <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css" />
+    <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css" />
+    <link
+      rel="stylesheet"
+      href="./assets/bootstrap/css/bootstrap-grid.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="./assets/bootstrap/css/bootstrap-reboot.min.css"
+    />
+    <link rel="stylesheet" href="./assets/parallax/jarallax.css" />
+    <link rel="stylesheet" href="./assets/popup-overlay-plugin/style.css" />
+    <link rel="stylesheet" href="./assets/dropdown/css/style.css" />
+    <link rel="stylesheet" href="./assets/socicon/css/styles.css" />
+    <link rel="stylesheet" href="./assets/theme/css/style.css" />
+    <link rel="stylesheet" href="./assets/recaptcha.css" />
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css?family=Jost:100,200,300,400,500,600,700,800,900,100i,200i,300i,400i,500i,600i,700i,800i,900i&display=swap"
+      as="style"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
+    />
+    <noscript
+      ><link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css?family=Jost:100,200,300,400,500,600,700,800,900,100i,200i,300i,400i,500i,600i,700i,800i,900i&display=swap"
+    /></noscript>
+    <link
+      rel="preload"
+      as="style"
+      href="./assets/mobirise/css/mbr-additional.css?v=ZhniNh"
+    />
+    <link
+      rel="stylesheet"
+      href="./assets/mobirise/css/mbr-additional.css?v=ZhniNh"
+      type="text/css"
+    />
+    <link rel="stylesheet" href="./assets/belair-search.css" />
+  </head>
+  <body>
+    <section
+      data-bs-version="5.1"
+      class="menu menu2 cid-vsyO7jJEGl"
+      once="menu"
+      id="menu2-c"
+    >
+      <nav class="navbar navbar-dropdown navbar-fixed-top navbar-expand-lg">
+        <div class="container">
+          <div class="navbar-brand">
+            <span class="navbar-logo">
+              <a href="index.html">
+                <img
+                  src="https://bluo.com.br/belair/assets/images/logo-281x128.png-118x54.png"
+                  alt="Belair"
+                  style="height: 3.7rem"
+                />
+              </a>
+            </span>
+          </div>
+          <button
+            class="navbar-toggler"
+            type="button"
+            data-toggle="collapse"
+            data-bs-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            data-bs-target="#navbarSupportedContent"
+            aria-controls="navbarNavAltMarkup"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <div class="hamburger">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav nav-dropdown" data-app-modern-menu="true">
+              <li class="nav-item">
+                <a
+                  class="nav-link link text-white text-primary display-4"
+                  href="index.html"
+                  >Home</a
+                >
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link link text-white text-primary display-4"
+                  href="index.html"
+                  >Sobre nós</a
+                >
+              </li>
+              <li id="product-menu" class="nav-item dropdown">
+                <a
+                  class="nav-link link text-white text-primary dropdown-toggle display-4"
+                  href="produtos.html"
+                  data-toggle="dropdown-submenu"
+                  data-bs-toggle="dropdown"
+                  data-bs-auto-close="outside"
+                  aria-expanded="false"
+                  >Produtos</a
+                >
+                <div class="dropdown-menu" aria-labelledby="dropdown-642">
+                  <a
+                    v-for="item in items"
+                    :key="item.id"
+                    class="text-white text-primary dropdown-item display-4"
+                    :href="`produtos.html?sessao=${item.id}`"
+                    >{{ item.sessao }}</a
+                  ><span
+                    v-if="loading"
+                    class="dropdown-item text-white display-4"
+                    >Carregando…</span
+                  >
+                </div>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link link text-white text-primary display-4"
+                  href="index.html"
+                  >Representantes</a
+                >
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link link text-white text-primary display-4"
+                  href="index.html"
+                  >Catálogo</a
+                >
+              </li>
+            </ul>
+            <div class="icons-menu">
+              <a
+                class="iconfont-wrapper"
+                href="https://www.instagram.com/belair_autopecas/"
+                target="_blank"
+              >
+                <span class="p-2 mbr-iconfont socicon-instagram socicon"></span>
+              </a>
+            </div>
+            <div class="navbar-buttons mbr-section-btn">
+              <a class="btn btn-info display-4" href="index.html"
+                ><span
+                  class="mobi-mbri mobi-mbri-contact-form mbr-iconfont mbr-iconfont-btn"
+                ></span>
+                Cotação Online&nbsp;</a
+              >
+            </div>
+          </div>
+        </div>
+      </nav>
+    </section>
+  </body>
+</html>

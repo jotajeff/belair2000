@@ -5,10 +5,11 @@
   <title>Produtos | Belair Auto Peças</title>
   <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="./assets/belair-products.css">
+  <link rel="stylesheet" id="belair-products-css" href="./assets/belair-products.css">
 </head>
 <body class="catalog-page">
-  <header class="catalog-header"><div class="container"><a href="index.html"><img src="./assets/images/logo-281x128.png-118x54.png" alt="Belair Auto Peças"></a><a class="catalog-back" href="index.html">← Voltar ao início</a></div></header>
+  <div id="site-topo"></div>
+
   <main id="catalog-app" class="catalog-main">
     <div class="catalog-heading"><span class="catalog-kicker">Linha Belair</span><h1 class="catalog-title">{{ title }}</h1><p class="catalog-subtitle">Confira os produtos disponíveis nesta categoria.</p></div>
     <div v-if="loading" class="catalog-status catalog-loading" role="status">Carregando produtos…</div>
@@ -23,7 +24,63 @@
       </article>
     </div>
   </main>
+
+  <div id="site-rodape"></div>
+
   <script src="./assets/js/vue.global.prod.js"></script>
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
+  <script src="./assets/theme/js/script.js"></script>
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) { novo.src = old.src; } else { novo.textContent = old.textContent; }
+          old.replaceWith(novo);
+        });
+      }
+
+      async function loadPartials() {
+        try {
+          var [topo, rodape] = await Promise.all([
+            fetch('./partials/topo.html').then(function (r) { return r.text(); }),
+            fetch('./partials/rodape.html').then(function (r) { return r.text(); })
+          ]);
+
+          var topoDoc = new DOMParser().parseFromString(topo, 'text/html');
+
+          var usados = new Set(Array.prototype.map.call(
+            document.querySelectorAll('link[rel="stylesheet"]'),
+            function (l) { return new URL(l.getAttribute('href'), location.href).pathname; }
+          ));
+
+          topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            var caminho = new URL(link.getAttribute('href'), location.href).pathname;
+            if (!usados.has(caminho)) {
+              document.head.appendChild(link.cloneNode(true));
+              usados.add(caminho);
+            }
+          });
+
+          var css = document.getElementById('belair-products-css');
+          if (css) document.head.appendChild(css);
+
+          document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+
+          var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
+          document.getElementById('site-rodape').innerHTML = rodapeDoc.body.innerHTML;
+
+          execScripts(document.getElementById('site-topo'));
+          execScripts(document.getElementById('site-rodape'));
+        } catch (error) {
+          console.error('Erro ao carregar topo/rodapé:', error);
+        }
+      }
+
+      loadPartials();
+    })();
+  </script>
   <script>
     Vue.createApp({ data: () => ({ products: [], title: 'Produtos', loading: true, error: '' }), async mounted() {
       const params = new URLSearchParams(window.location.search); const sessionId = params.get('sessao');

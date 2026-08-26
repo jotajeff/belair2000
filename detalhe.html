@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Produto | Belair Auto Peças</title>
-  <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css"><link rel="stylesheet" href="assets/mobirise/css/mbr-additional.css"><link rel="stylesheet" href="assets/belair-search.css">
-  <style>
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/mobirise/css/mbr-additional.css">
+  <link rel="stylesheet" href="./assets/belair-search.css">
+  <style id="belair-detail-style">
     body { background: #f5f8fc; color: #001f5b; }
-    .product-page-header { background: #001f5b; padding: 1rem 0; }
-    .product-page-header img { height: 3.25rem; width: auto; }
-    .product-page { min-height: calc(100vh - 5.25rem); padding: 5rem 1rem; }
+    .product-page { min-height: calc(100vh - 5.25rem); padding: 5rem 1rem 5.25rem; }
     .product-card { background: #fff; border-radius: 18px; box-shadow: 0 18px 45px rgba(0,0,0,.12); margin: 0 auto; max-width: 920px; padding: clamp(1.5rem, 4vw, 3.5rem); }
     .product-kicker { color: #168ec3; font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     .product-title { color: #001f5b; font-size: clamp(1.7rem, 4vw, 3rem); margin: .6rem 0 2rem; }
@@ -23,7 +23,8 @@
   </style>
 </head>
 <body>
-  <header class="product-page-header"><div class="container"><a href="index.html" aria-label="Voltar para a Belair"><img src="assets/images/logo-281x128.png-118x54.png" alt="Belair Auto Peças"></a></div></header>
+  <div id="site-topo"></div>
+
   <main id="product-app" class="product-page">
     <div class="product-card" v-if="product">
       <span class="product-kicker">Detalhes do produto</span><h1 class="product-title">{{ product.descricao || 'Produto Belair' }}</h1>
@@ -37,7 +38,63 @@
     </div>
     <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="index.html">← Voltar para a página inicial</a></div>
   </main>
+
+  <div id="site-rodape"></div>
+
   <script src="./assets/js/vue.global.prod.js"></script>
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
+  <script src="./assets/theme/js/script.js"></script>
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) { novo.src = old.src; } else { novo.textContent = old.textContent; }
+          old.replaceWith(novo);
+        });
+      }
+
+      async function loadPartials() {
+        try {
+          var [topo, rodape] = await Promise.all([
+            fetch('./partials/topo.html').then(function (r) { return r.text(); }),
+            fetch('./partials/rodape.html').then(function (r) { return r.text(); })
+          ]);
+
+          var topoDoc = new DOMParser().parseFromString(topo, 'text/html');
+
+          var usados = new Set(Array.prototype.map.call(
+            document.querySelectorAll('link[rel="stylesheet"]'),
+            function (l) { return new URL(l.getAttribute('href'), location.href).pathname; }
+          ));
+
+          topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            var caminho = new URL(link.getAttribute('href'), location.href).pathname;
+            if (!usados.has(caminho)) {
+              document.head.appendChild(link.cloneNode(true));
+              usados.add(caminho);
+            }
+          });
+
+          var estilo = document.getElementById('belair-detail-style');
+          if (estilo) document.head.appendChild(estilo);
+
+          document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+
+          var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
+          document.getElementById('site-rodape').innerHTML = rodapeDoc.body.innerHTML;
+
+          execScripts(document.getElementById('site-topo'));
+          execScripts(document.getElementById('site-rodape'));
+        } catch (error) {
+          console.error('Erro ao carregar topo/rodapé:', error);
+        }
+      }
+
+      loadPartials();
+    })();
+  </script>
   <script>
     Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.' }), async mounted() {
       const id = new URLSearchParams(window.location.search).get('id'); if (!id) { this.loading = false; return; }
