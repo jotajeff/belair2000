@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Produto | Belair Auto Peças</title>
+  <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css"><link rel="stylesheet" href="assets/mobirise/css/mbr-additional.css"><link rel="stylesheet" href="assets/belair-search.css">
+  <style>
+    body { background: #f5f8fc; color: #001f5b; }
+    .product-page-header { background: #001f5b; padding: 1rem 0; }
+    .product-page-header img { height: 3.25rem; width: auto; }
+    .product-page { min-height: calc(100vh - 5.25rem); padding: 5rem 1rem; }
+    .product-card { background: #fff; border-radius: 18px; box-shadow: 0 18px 45px rgba(0,0,0,.12); margin: 0 auto; max-width: 920px; padding: clamp(1.5rem, 4vw, 3.5rem); }
+    .product-kicker { color: #168ec3; font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .product-title { color: #001f5b; font-size: clamp(1.7rem, 4vw, 3rem); margin: .6rem 0 2rem; }
+    .product-grid { border-top: 1px solid #d8e1ee; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .product-field { border-bottom: 1px solid #d8e1ee; padding: 1.15rem 1rem 1.15rem 0; }
+    .product-field:nth-child(even) { padding-left: 1rem; padding-right: 0; }
+    .product-field-label { color: #70819b; display: block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .product-field-value { display: block; font-size: 1.05rem; margin-top: .35rem; }
+    .product-description { line-height: 1.7; margin: 2rem 0 0; }
+    .product-back { color: #168ec3; display: inline-block; font-weight: 700; margin-top: 2rem; text-decoration: none; }
+    @media (max-width: 575px) { .product-page { padding: 2.5rem 1rem; } .product-grid { display: block; } .product-field, .product-field:nth-child(even) { padding-left: 0; padding-right: 0; } }
+  </style>
+</head>
+<body>
+  <header class="product-page-header"><div class="container"><a href="index.html" aria-label="Voltar para a Belair"><img src="assets/images/logo-281x128.png-118x54.png" alt="Belair Auto Peças"></a></div></header>
+  <main id="product-app" class="product-page">
+    <div class="product-card" v-if="product">
+      <span class="product-kicker">Detalhes do produto</span><h1 class="product-title">{{ product.descricao || 'Produto Belair' }}</h1>
+      <div class="product-grid">
+        <div class="product-field"><span class="product-field-label">Código Belair</span><span class="product-field-value">{{ product.numero_belair || '—' }}</span></div>
+        <div class="product-field"><span class="product-field-label">Código OEM</span><span class="product-field-value">{{ product.numero_oem || '—' }}</span></div>
+        <div class="product-field"><span class="product-field-label">Montadora</span><span class="product-field-value">{{ product.montadora || '—' }}</span></div>
+        <div class="product-field"><span class="product-field-label">Aplicação</span><span class="product-field-value">{{ product.aplicacao || '—' }}</span></div>
+      </div>
+      <p class="product-description" v-if="product.descricao">{{ product.descricao }}</p><a class="product-back" href="index.html">← Voltar para a página inicial</a>
+    </div>
+    <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="index.html">← Voltar para a página inicial</a></div>
+  </main>
+  <script src="./assets/js/vue.global.prod.js"></script>
+  <script>
+    Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.' }), async mounted() {
+      const id = new URLSearchParams(window.location.search).get('id'); if (!id) { this.loading = false; return; }
+      try { const response = await fetch(`api/produto.php?id=${encodeURIComponent(id)}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error); this.product = payload.item; }
+      catch (error) { this.error = error.message || 'Não foi possível carregar o produto.'; } finally { this.loading = false; }
+    }}).mount('#product-app');
+  </script>
+</body>
+</html>

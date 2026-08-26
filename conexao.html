@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste de conexão | Belair</title>
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <style>
+    body { align-items: center; background: #f5f8fc; color: #001f5b; display: flex; font-family: Arial, sans-serif; justify-content: center; min-height: 100vh; padding: 1rem; }
+    .connection-card { background: #fff; border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, .12); max-width: 560px; padding: 2.5rem; text-align: center; width: 100%; }
+    h1 { font-size: 1.6rem; margin: 0 0 .75rem; }
+    p { color: #526681; line-height: 1.6; }
+    .connection-status { border-radius: 10px; font-weight: 700; margin: 1.5rem 0; padding: 1rem; }
+    .connection-status.loading { background: #eef5fb; color: #526681; }
+    .connection-status.success { background: #e7f7ef; color: #167344; }
+    .connection-status.error { background: #fff0f0; color: #b42318; }
+    button { background: #28a9e0; border: 0; border-radius: 999px; color: #fff; cursor: pointer; font-weight: 700; padding: .8rem 1.5rem; }
+    button:hover { background: #168ec3; }
+    a { color: #168ec3; display: inline-block; margin-top: 1.25rem; }
+  </style>
+</head>
+<body>
+  <main class="connection-card">
+    <h1>Teste de conexão com o banco</h1>
+    <p>Esta página verifica o arquivo <code>.env</code>, o PDO MySQL e a conexão com o banco.</p>
+    <div id="connection-status" class="connection-status loading" role="status" aria-live="polite">Testando conexão…</div>
+    <button type="button" id="retry-button">Testar novamente</button>
+    <br><a href="index.html">Voltar para o site</a>
+  </main>
+  <script>
+    const statusElement = document.getElementById('connection-status');
+    const retryButton = document.getElementById('retry-button');
+
+    async function testConnection() {
+      statusElement.className = 'connection-status loading';
+      statusElement.textContent = 'Testando conexão…';
+      retryButton.disabled = true;
+      try {
+        const response = await fetch('./api/conexao.php?timestamp=' + Date.now(), { cache: 'no-store' });
+        const raw = await response.text();
+        let payload = {};
+        try { payload = raw ? JSON.parse(raw) : {}; } catch (error) { throw new Error('A API retornou uma resposta inválida.'); }
+        if (!response.ok || !payload.ok) throw new Error(payload.message || 'Falha na conexão.');
+        statusElement.className = 'connection-status success';
+        statusElement.textContent = payload.message + (payload.database ? ' Banco: ' + payload.database : '');
+      } catch (error) {
+        statusElement.className = 'connection-status error';
+        statusElement.textContent = error.message || 'Não foi possível testar a conexão.';
+      } finally { retryButton.disabled = false; }
+    }
+
+    retryButton.addEventListener('click', testConnection);
+    testConnection();
+  </script>
+</body>
+</html>

@@ -5,3 +5,4 @@
 !README.md
 *.sql
 .env
+access_log*

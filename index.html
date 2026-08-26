@@ -11,22 +11,22 @@
   
   
   <title>Belair</title>
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/web/assets/mobirise-icons2/mobirise2.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/web/assets/mobirise-icons/mobirise-icons.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/FontAwesome/css/font-awesome.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/bootstrap/css/bootstrap-grid.min.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/bootstrap/css/bootstrap-reboot.min.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/parallax/jarallax.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/smart-cart/minicart-theme.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/popup-overlay-plugin/style.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/dropdown/css/style.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/socicon/css/styles.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/theme/css/style.css">
-  <link rel="stylesheet" href="https://bluo.com.br/belair/assets/recaptcha.css">
+  <link rel="stylesheet" href="./assets/web/assets/mobirise-icons2/mobirise2.css">
+  <link rel="stylesheet" href="./assets/web/assets/mobirise-icons/mobirise-icons.css">
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap-grid.min.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap-reboot.min.css">
+  <link rel="stylesheet" href="./assets/parallax/jarallax.css">
+  <link rel="stylesheet" href="./assets/popup-overlay-plugin/style.css">
+  <link rel="stylesheet" href="./assets/dropdown/css/style.css">
+  <link rel="stylesheet" href="./assets/socicon/css/styles.css">
+  <link rel="stylesheet" href="./assets/theme/css/style.css">
+  <link rel="stylesheet" href="./assets/recaptcha.css">
   <link rel="preload" href="https://fonts.googleapis.com/css?family=Jost:100,200,300,400,500,600,700,800,900,100i,200i,300i,400i,500i,600i,700i,800i,900i&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Jost:100,200,300,400,500,600,700,800,900,100i,200i,300i,400i,500i,600i,700i,800i,900i&display=swap"></noscript>
-  <link rel="preload" as="style" href="https://bluo.com.br/belair/assets/mobirise/css/mbr-additional.css?v=ZhniNh"><link rel="stylesheet" href="https://bluo.com.br/belair/assets/mobirise/css/mbr-additional.css?v=ZhniNh" type="text/css">
+  <link rel="preload" as="style" href="./assets/mobirise/css/mbr-additional.css?v=ZhniNh"><link rel="stylesheet" href="./assets/mobirise/css/mbr-additional.css?v=ZhniNh" type="text/css">
+  <link rel="stylesheet" href="./assets/belair-search.css">
 
   
   
@@ -149,6 +149,23 @@
             </div>
         </div>
     </div>
+</section>
+
+<section class="belair-search-section" id="busca-produtos" aria-labelledby="busca-produtos-titulo">
+  <div id="product-search" class="belair-search-shell">
+    <label id="busca-produtos-titulo" class="belair-search-label" for="product-search-input">Pesquise nossos produtos</label>
+    <form class="belair-search-form" @submit.prevent="search" role="search">
+      <span class="belair-search-icon fa fa-search" aria-hidden="true"></span>
+      <input id="product-search-input" class="belair-search-input" v-model.trim="query" @input="scheduleSearch" type="search" autocomplete="off" placeholder="Digite uma descrição ou aplicação" aria-describedby="product-search-status">
+      <button class="belair-search-button" type="submit">Pesquisar</button>
+    </form>
+    <p id="product-search-status" class="belair-search-status" role="status" aria-live="polite">{{ statusMessage }}</p>
+    <ul v-if="results.length" class="belair-search-results" aria-label="Resultados da busca">
+      <li v-for="product in results" :key="product.id"><a class="belair-result" :href="`detalhe.html?id=${product.id}`">
+        <span class="belair-result-main"><span class="belair-result-code">{{ product.numero_belair || 'SEM CÓDIGO' }}</span><span class="belair-result-title">{{ product.descricao || 'Produto Belair' }}</span><span class="belair-result-meta">{{ product.montadora || 'Aplicação não informada' }} · {{ product.aplicacao || 'Consulte os detalhes' }}</span></span><span class="belair-result-arrow" aria-hidden="true">→</span>
+      </a></li>
+    </ul>
+  </div>
 </section>
 
 <section data-bs-version="5.1" class="features5 careerm5 cid-vsyM8pE7j1" id="features5-3">
@@ -519,5 +536,16 @@
   
   
 
+<script src="./assets/js/vue.global.prod.js"></script>
+<script>
+  Vue.createApp({
+    data: () => ({ query: '', results: [], loading: false, hasSearched: false, timer: null, apiError: '' }),
+    computed: { statusMessage() { if (this.loading) return 'Buscando produtos…'; if (this.apiError) return this.apiError; if (!this.hasSearched) return 'Digite pelo menos 2 caracteres para encontrar uma peça.'; return this.results.length ? `${this.results.length} resultado${this.results.length > 1 ? 's' : ''} encontrado${this.results.length > 1 ? 's' : ''}.` : 'Nenhum produto encontrado. Tente outro termo.'; } },
+    methods: {
+      scheduleSearch() { window.clearTimeout(this.timer); this.apiError = ''; if (this.query.length < 2) { this.results = []; this.hasSearched = false; return; } this.timer = window.setTimeout(() => this.search(), 280); },
+      async search() { if (this.query.length < 2) { this.results = []; this.hasSearched = false; return; } this.loading = true; this.apiError = ''; try { const response = await fetch(`api/produtos.php?q=${encodeURIComponent(this.query)}`); const raw = await response.text(); let payload = {}; try { payload = raw ? JSON.parse(raw) : {}; } catch (parseError) { throw new Error(`A API retornou uma resposta inválida (HTTP ${response.status}).`); } if (!response.ok) throw new Error(payload.error || `Erro no servidor (HTTP ${response.status}).`); this.results = payload.items || []; } catch (error) { this.results = []; this.apiError = error.message || 'Não foi possível pesquisar os produtos.'; console.error(error); } finally { this.loading = false; this.hasSearched = true; } }
+    }
+  }).mount('#product-search');
+</script>
 </body>
 </html>
