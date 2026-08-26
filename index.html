@@ -58,7 +58,7 @@
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav nav-dropdown" data-app-modern-menu="true"><li class="nav-item"><a class="nav-link link text-white text-primary display-4" href="index.html">Home</a></li>
                     <li class="nav-item"><a class="nav-link link text-white text-primary display-4" href="index.html">Sobre nós</a></li>
-                    <li class="nav-item dropdown"><a class="nav-link link text-white text-primary dropdown-toggle display-4" href="index.html" data-toggle="dropdown-submenu" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Produtos</a><div class="dropdown-menu" aria-labelledby="dropdown-642"><a class="text-white text-primary dropdown-item display-4" href="index.html">TUBOS DE REFRIGERAÇÃO DE ÁGUA -&nbsp;Linha Plástico</a><a class="text-white text-primary show dropdown-item display-4" href="index.html">TUBOS DE REFRIGERAÇÃO DE ÁGUA -&nbsp;Linha Metal</a><a class="text-white text-primary show dropdown-item display-4" href="index.html">FLANGES E CONECTORES DE ÁGUA -&nbsp;Linha Plástico</a><a class="text-white text-primary show dropdown-item display-4" href="index.html">FLANGES E CONECTORES DE ÁGUA -&nbsp;Linha Alumínio</a><a class="text-white text-primary dropdown-item display-4" href="index.html">VÁLVULAS TERMOSTÁTICAS - Housing</a><a class="text-white text-primary show dropdown-item display-4" href="index.html">DIVERSOS</a></div>
+                    <li id="product-menu" class="nav-item dropdown"><a class="nav-link link text-white text-primary dropdown-toggle display-4" href="produtos.html" data-toggle="dropdown-submenu" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Produtos</a><div class="dropdown-menu" aria-labelledby="dropdown-642"><a v-for="item in items" :key="item.id" class="text-white text-primary dropdown-item display-4" :href="`produtos.html?sessao=${item.id}`">{{ item.sessao }}</a><span v-if="loading" class="dropdown-item text-white display-4">Carregando…</span></div>
                     </li><li class="nav-item"><a class="nav-link link text-white text-primary display-4" href="index.html">Representantes</a></li><li class="nav-item"><a class="nav-link link text-white text-primary display-4" href="index.html">Catálogo</a></li></ul>
                 <div class="icons-menu">
                     <a class="iconfont-wrapper" href="https://www.instagram.com/belair_autopecas/" target="_blank">
@@ -546,6 +546,16 @@
       async search() { if (this.query.length < 2) { this.results = []; this.hasSearched = false; return; } this.loading = true; this.apiError = ''; try { const response = await fetch(`api/produtos.php?q=${encodeURIComponent(this.query)}`); const raw = await response.text(); let payload = {}; try { payload = raw ? JSON.parse(raw) : {}; } catch (parseError) { throw new Error(`A API retornou uma resposta inválida (HTTP ${response.status}).`); } if (!response.ok) throw new Error(payload.error || `Erro no servidor (HTTP ${response.status}).`); this.results = payload.items || []; } catch (error) { this.results = []; this.apiError = error.message || 'Não foi possível pesquisar os produtos.'; console.error(error); } finally { this.loading = false; this.hasSearched = true; } }
     }
   }).mount('#product-search');
+</script>
+<script>
+  Vue.createApp({
+    data: () => ({ items: [], loading: true }),
+    async mounted() {
+      try { const response = await fetch('./api/menu.php'); const payload = await response.json(); if (!response.ok) throw new Error(payload.error); this.items = payload.items || []; }
+      catch (error) { console.error('Menu de produtos:', error); }
+      finally { this.loading = false; }
+    }
+  }).mount('#product-menu');
 </script>
 </body>
 </html>

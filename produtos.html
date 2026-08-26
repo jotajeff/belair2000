@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Produtos | Belair Auto Peças</title>
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/belair-products.css">
+</head>
+<body class="catalog-page">
+  <header class="catalog-header"><div class="container"><a href="index.html"><img src="./assets/images/logo-281x128.png-118x54.png" alt="Belair Auto Peças"></a><a class="catalog-back" href="index.html">← Voltar ao início</a></div></header>
+  <main id="catalog-app" class="catalog-main">
+    <div class="catalog-heading"><span class="catalog-kicker">Linha Belair</span><h1 class="catalog-title">{{ title }}</h1><p class="catalog-subtitle">Confira os produtos disponíveis nesta categoria.</p></div>
+    <div v-if="loading" class="catalog-status catalog-loading" role="status">Carregando produtos…</div>
+    <div v-else-if="error" class="catalog-status catalog-error" role="alert">{{ error }}</div>
+    <div v-else-if="!products.length" class="catalog-empty">Nenhum produto ativo encontrado nesta categoria.</div>
+    <div v-else class="catalog-grid">
+      <article class="product-card" v-for="product in products" :key="product.id">
+        <div class="product-card-top"><div class="product-code">{{ product.numero_belair || '—' }}</div><div class="product-oem">{{ product.numero_oem || 'OEM não informado' }}</div><div class="product-brand">{{ product.montadora || '—' }}</div></div>
+        <div class="product-photo" aria-label="Foto não cadastrada"><span class="fa fa-camera" aria-hidden="true"></span></div>
+        <div class="product-application-label">APLICAÇÃO</div>
+        <div class="product-card-body"><p class="product-description">{{ product.descricao || 'Descrição não informada' }}</p><p class="product-application">{{ product.aplicacao || 'Aplicação não informada' }}</p></div>
+      </article>
+    </div>
+  </main>
+  <script src="./assets/js/vue.global.prod.js"></script>
+  <script>
+    Vue.createApp({ data: () => ({ products: [], title: 'Produtos', loading: true, error: '' }), async mounted() {
+      const params = new URLSearchParams(window.location.search); const sessionId = params.get('sessao');
+      if (!sessionId || !/^\d+$/.test(sessionId)) { this.loading = false; this.error = 'Selecione uma categoria de produtos no menu.'; return; }
+      try { const response = await fetch(`./api/menu.php`); const menuPayload = await response.json(); const current = (menuPayload.items || []).find(item => String(item.id) === sessionId); if (current) this.title = current.sessao; const productsResponse = await fetch(`./api/produtos.php?sessao=${encodeURIComponent(sessionId)}`); const payload = await productsResponse.json(); if (!productsResponse.ok) throw new Error(payload.error); this.products = payload.items || []; }
+      catch (error) { this.error = error.message || 'Não foi possível carregar os produtos.'; } finally { this.loading = false; }
+    }}).mount('#catalog-app');
+  </script>
+</body>
+</html>
