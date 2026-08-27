@@ -9,15 +9,16 @@
 .catalog-title { font-size: clamp(1.8rem, 4vw, 3rem); margin: .5rem 0 .35rem; }
 .catalog-subtitle { color: #526681; margin: 0; }
 .catalog-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 auto; max-width: 1180px; }
-.product-card { background: #fff; border: 2px solid #28a9e0; border-radius: 14px; box-shadow: 0 10px 24px rgba(0,31,91,.1); min-width: 0; overflow: hidden; }
+.product-card { --session-color: #28a9e0; background: #fff; border: 2px solid var(--session-color); border-radius: 14px; box-shadow: 0 10px 24px rgba(0,31,91,.1); min-width: 0; overflow: hidden; transition: box-shadow .25s ease, transform .25s ease; }
+.product-card:hover { box-shadow: 0 18px 40px rgba(0,31,91,.22); transform: translateY(-4px); }
 .product-card-top { display: grid; grid-template-columns: 1fr 1.35fr .8fr; min-height: 3.25rem; }
 .product-card-top > div { align-items: center; display: flex; justify-content: center; min-width: 0; padding: .55rem .7rem; text-align: center; }
-.product-code { background: #06a9e5; color: #fff; font-size: 1.15rem; font-weight: 800; }
+.product-code { background: var(--session-color); color: #fff; font-size: 1.15rem; font-weight: 800; }
 .product-oem { background: #fff; color: #526681; font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.product-brand { background: #06a9e5; color: #fff; font-weight: 800; }
+.product-brand { background: var(--session-color); color: #fff; font-weight: 800; }
 .product-photo { align-items: center; background: #fafcfe; color: #9aabc1; display: flex; height: 190px; justify-content: center; }
 .product-photo .fa { font-size: 3rem; }
-.product-application-label { background: #06a9e5; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: .08em; margin: 0 1rem; padding: .34rem; text-align: center; }
+.product-application-label { background: var(--session-color); color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: .08em; margin: 0 1rem; padding: .34rem; text-align: center; }
 .product-card-body { padding: .9rem 1.25rem 1.2rem; text-align: center; }
 .product-description { color: #24344b; font-size: 1rem; font-weight: 800; line-height: 1.35; margin: 0 0 .45rem; }
 .product-application { color: #526681; font-size: .9rem; line-height: 1.45; margin: 0; }

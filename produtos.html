@@ -15,13 +15,32 @@
     <div v-if="loading" class="catalog-status catalog-loading" role="status">Carregando produtos…</div>
     <div v-else-if="error" class="catalog-status catalog-error" role="alert">{{ error }}</div>
     <div v-else-if="!products.length" class="catalog-empty">Nenhum produto ativo encontrado nesta categoria.</div>
-    <div v-else class="catalog-grid">
-      <article class="product-card" v-for="product in products" :key="product.id">
-        <div class="product-card-top"><div class="product-code">{{ product.numero_belair || '—' }}</div><div class="product-oem">{{ product.numero_oem || 'OEM não informado' }}</div><div class="product-brand">{{ product.montadora || '—' }}</div></div>
-        <div class="product-photo" aria-label="Foto não cadastrada"><span class="fa fa-camera" aria-hidden="true"></span></div>
-        <div class="product-application-label">APLICAÇÃO</div>
-        <div class="product-card-body"><p class="product-description">{{ product.descricao || 'Descrição não informada' }}</p><p class="product-application">{{ product.aplicacao || 'Aplicação não informada' }}</p></div>
-      </article>
+    <div v-else>
+      <div class="catalog-grid">
+        <article class="product-card" v-for="product in pagedProducts" :key="product.id" :style="{ '--session-color': sessionColor }">
+          <div class="product-card-top"><div class="product-code">{{ product.numero_belair || '—' }}</div><div class="product-oem">{{ product.numero_oem || 'OEM não informado' }}</div><div class="product-brand">{{ product.montadora || '—' }}</div></div>
+          <div class="product-photo" aria-label="Foto não cadastrada"><span class="fa fa-camera" aria-hidden="true"></span></div>
+          <div class="product-application-label">APLICAÇÃO</div>
+          <div class="product-card-body"><p class="product-description">{{ product.descricao || 'Descrição não informada' }}</p><p class="product-application">{{ product.aplicacao || 'Aplicação não informada' }}</p></div>
+        </article>
+      </div>
+      <nav v-if="totalPages > 1" class="catalog-pagination mt-5" aria-label="Paginação de produtos">
+        <ul class="pagination justify-content-center mb-2">
+          <li class="page-item" :class="{ disabled: page <= 1 }">
+            <a class="page-link" href="#" aria-label="Anterior" @click.prevent="goTo(page - 1)">&laquo;</a>
+          </li>
+          <li class="page-item" v-for="n in pages" :key="n"
+              :class="{ active: n === page, disabled: typeof n === 'string' }">
+            <a class="page-link" href="#" @click.prevent="goTo(n)">{{ n }}</a>
+          </li>
+          <li class="page-item" :class="{ disabled: page >= totalPages }">
+            <a class="page-link" href="#" aria-label="Próxima" @click.prevent="goTo(page + 1)">&raquo;</a>
+          </li>
+        </ul>
+        <p class="text-center text-secondary small mb-0">
+          Mostrando {{ pagedProducts.length }} de {{ products.length }} produto(s)
+        </p>
+      </nav>
     </div>
   </main>
 
@@ -82,12 +101,39 @@
     })();
   </script>
   <script>
-    Vue.createApp({ data: () => ({ products: [], title: 'Produtos', loading: true, error: '' }), async mounted() {
-      const params = new URLSearchParams(window.location.search); const sessionId = params.get('sessao');
-      if (!sessionId || !/^\d+$/.test(sessionId)) { this.loading = false; this.error = 'Selecione uma categoria de produtos no menu.'; return; }
-      try { const response = await fetch(`./api/menu.php`); const menuPayload = await response.json(); const current = (menuPayload.items || []).find(item => String(item.id) === sessionId); if (current) this.title = current.sessao; const productsResponse = await fetch(`./api/produtos.php?sessao=${encodeURIComponent(sessionId)}`); const payload = await productsResponse.json(); if (!productsResponse.ok) throw new Error(payload.error); this.products = payload.items || []; }
-      catch (error) { this.error = error.message || 'Não foi possível carregar os produtos.'; } finally { this.loading = false; }
-    }}).mount('#catalog-app');
+    Vue.createApp({
+      data: () => ({ products: [], title: 'Produtos', sessionColor: '#28a9e0', loading: true, error: '', page: 1, perPage: 24 }),
+      computed: {
+        totalPages() { return Math.max(1, Math.ceil(this.products.length / this.perPage)); },
+        pagedProducts() { const inicio = (this.page - 1) * this.perPage; return this.products.slice(inicio, inicio + this.perPage); },
+        pages() {
+          const total = this.totalPages, atual = this.page, lista = [];
+          if (total <= 7) { for (let i = 1; i <= total; i++) lista.push(i); return lista; }
+          lista.push(1);
+          if (atual > 3) lista.push('…');
+          for (let i = Math.max(2, atual - 1); i <= Math.min(total - 1, atual + 1); i++) lista.push(i);
+          if (atual < total - 2) lista.push('…');
+          lista.push(total);
+          return lista;
+        }
+      },
+      methods: {
+        validSessionColor(value) {
+          const color = String(value || '').trim();
+          return /^#[0-9a-f]{6}$/i.test(color) ? color : '#28a9e0';
+        },
+        goTo(n) { if (typeof n !== 'number' || n < 1 || n > this.totalPages || n === this.page) return; this.page = n; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      },
+      watch: {
+        products() { this.page = 1; }
+      },
+      async mounted() {
+        const params = new URLSearchParams(window.location.search); const sessionId = params.get('sessao');
+        if (!sessionId || !/^\d+$/.test(sessionId)) { this.loading = false; this.error = 'Selecione uma categoria de produtos no menu.'; return; }
+        try { const response = await fetch(`./api/menu.php`); const menuPayload = await response.json(); const current = (menuPayload.items || []).find(item => String(item.id) === sessionId); if (current) { this.title = current.sessao; this.sessionColor = this.validSessionColor(current.cor_hex); } const productsResponse = await fetch(`./api/produtos.php?sessao=${encodeURIComponent(sessionId)}`); const payload = await productsResponse.json(); if (!productsResponse.ok) throw new Error(payload.error); this.products = payload.items || []; }
+        catch (error) { this.error = error.message || 'Não foi possível carregar os produtos.'; } finally { this.loading = false; }
+      }
+    }).mount('#catalog-app');
   </script>
 </body>
 </html>
