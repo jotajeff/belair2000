@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Representantes | Belair Auto Peças</title>
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/aos/aos.css">
+  <link rel="stylesheet" id="belair-rep-css" href="./assets/belair-representantes.css">
+</head>
+<body class="rep-page">
+  <div id="site-topo"></div>
+
+  <main class="rep-main">
+    <div class="rep-heading">
+      <span class="rep-kicker">Belair Auto Peças</span>
+      <h1 class="rep-title">Encontre um representante</h1>
+      <p class="rep-subtitle">Clique ou passe o mouse sobre um estado para ver os representantes daquela UF.</p>
+    </div>
+
+    <div class="rep-layout">
+      <section class="rep-map-card" data-aos="fade-up" data-aos-delay="0" aria-label="Mapa do Brasil">
+        <h2 class="rep-map-title"><i class="fa fa-map" aria-hidden="true"></i>Mapa do Brasil</h2>
+        <div id="rep-map" role="img" aria-label="Mapa do Brasil com representantes por estado"><p class="rep-loading">Carregando mapa…</p></div>
+        <div class="rep-legend">
+          <span><i class="l-covered"></i> Tem representante</span>
+          <span><i class="l-active"></i> Selecionado</span>
+          <span><i class="l-empty"></i> Sem representante</span>
+        </div>
+      </section>
+
+      <section class="rep-panel-card" data-aos="fade-up" data-aos-delay="200" aria-live="polite">
+        <h2 class="rep-panel-title"><i class="fa fa-users" aria-hidden="true"></i>Representantes</h2>
+        <div id="rep-panel">
+          <p class="rep-empty"><i class="fa fa-hand-pointer-o" aria-hidden="true"></i>Passe o mouse ou clique em um estado do mapa.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="rep-table-card" data-aos="fade-up" data-aos-delay="400" aria-label="Todos os representantes">
+      <div class="rep-table-head">
+        <h2 class="rep-table-title"><i class="fa fa-list" aria-hidden="true"></i>Todos os representantes</h2>
+        <p class="text-secondary small mb-0" id="rep-table-count"></p>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0" id="rep-tabela">
+          <thead class="table-light">
+            <tr>
+              <th><i class="fa fa-map-marker" aria-hidden="true"></i> UF</th>
+              <th><i class="fa fa-building" aria-hidden="true"></i> Empresa</th>
+              <th><i class="fa fa-user" aria-hidden="true"></i> Representante</th>
+              <th><i class="fa fa-envelope" aria-hidden="true"></i> E-mail</th>
+              <th><i class="fa fa-phone" aria-hidden="true"></i> Contatos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="5" class="text-center text-secondary py-4"><p class="rep-loading mb-0">Carregando representantes…</p></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-rodape"></div>
+
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) { novo.src = old.src; } else { novo.textContent = old.textContent; }
+          old.replaceWith(novo);
+        });
+      }
+
+      async function loadPartials() {
+        try {
+          var [topo, rodape] = await Promise.all([
+            fetch('./partials/topo.html').then(function (r) { return r.text(); }),
+            fetch('./partials/rodape.html').then(function (r) { return r.text(); })
+          ]);
+
+          var topoDoc = new DOMParser().parseFromString(topo, 'text/html');
+
+          var usados = new Set(Array.prototype.map.call(
+            document.querySelectorAll('link[rel="stylesheet"]'),
+            function (l) { return new URL(l.getAttribute('href'), location.href).pathname; }
+          ));
+
+          topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            var caminho = new URL(link.getAttribute('href'), location.href).pathname;
+            if (!usados.has(caminho)) {
+              document.head.appendChild(link.cloneNode(true));
+              usados.add(caminho);
+            }
+          });
+
+          var css = document.getElementById('belair-rep-css');
+          if (css) document.head.appendChild(css);
+
+          document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+
+          var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
+          document.getElementById('site-rodape').innerHTML = rodapeDoc.body.innerHTML;
+
+          execScripts(document.getElementById('site-topo'));
+          execScripts(document.getElementById('site-rodape'));
+        } catch (error) {
+          console.error('Erro ao carregar topo/rodapé:', error);
+        }
+      }
+
+      loadPartials();
+    })();
+  </script>
+  <script>
+    (function () {
+      var panel = document.getElementById('rep-panel');
+      var mapHolder = document.getElementById('rep-map');
+      var cache = {};
+      var cobertura = new Set();
+      var listaReps = [];
+
+      var UF_NOMES = {
+        AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará',
+        DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão',
+        MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará',
+        PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro',
+        RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima',
+        SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins'
+      };
+
+      function nomeEstado(uf) {
+        return UF_NOMES[uf] || uf;
+      }
+
+      function escapeHtml(texto) {
+        var div = document.createElement('div');
+        div.textContent = texto == null ? '' : String(texto);
+        return div.innerHTML;
+      }
+
+      function adicionarEtiquetas(svgRoot) {
+        var ns = 'http://www.w3.org/2000/svg';
+        svgRoot.querySelectorAll('path').forEach(function (p) {
+          var uf = (p.id || '').toUpperCase();
+          if (!uf) return;
+          var bbox = p.getBBox();
+          var texto = document.createElementNS(ns, 'text');
+          texto.setAttribute('x', String(bbox.x + bbox.width / 2));
+          texto.setAttribute('y', String(bbox.y + bbox.height / 2 + 3.5));
+          texto.setAttribute('text-anchor', 'middle');
+          texto.setAttribute('class', 'rep-uf-label');
+          texto.textContent = uf;
+          svgRoot.appendChild(texto);
+        });
+      }
+
+      function renderLista(uf, itens) {
+        var nome = nomeEstado(uf);
+        if (!itens.length) {
+          panel.innerHTML = '<p class="rep-empty"><i class="fa fa-map-marker" aria-hidden="true"></i>Nenhum representante cadastrado para ' + escapeHtml(nome) + ' (' + escapeHtml(uf) + ').</p>';
+          return;
+        }
+        var html = '<p class="text-secondary small mb-1"><strong>' + escapeHtml(nome) + '</strong> (' + escapeHtml(uf) + ') · ' + itens.length + ' representante' + (itens.length > 1 ? 's' : '') + '</p>';
+        itens.forEach(function (r) {
+          html += '<div class="rep-item">'
+            + '<p class="rep-item-company">' + escapeHtml(r.empresa) + '</p>'
+            + '<p class="rep-item-name">' + escapeHtml(r.representante) + '</p>'
+            + (r.email ? '<a class="rep-item-email" href="mailto:' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</a>' : '')
+            + (r.contatos ? '<p class="rep-item-contacts">' + escapeHtml(r.contatos) + '</p>' : '')
+            + (r.regiao ? '<p class="rep-item-region">Atende: ' + escapeHtml(r.regiao) + '</p>' : '')
+            + '</div>';
+        });
+        panel.innerHTML = html;
+      }
+
+      function renderTabela(itens) {
+        var tbody = document.querySelector('#rep-tabela tbody');
+        var contador = document.getElementById('rep-table-count');
+
+        if (!itens.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-4">Nenhum representante cadastrado.</td></tr>';
+          contador.textContent = '';
+          return;
+        }
+
+        var linhas = itens.slice().sort(function (a, b) {
+          return (a.uf || '').localeCompare(b.uf || '') || (a.empresa || '').localeCompare(b.empresa || '');
+        });
+
+        tbody.innerHTML = linhas.map(function (r) {
+          return '<tr data-id="' + (parseInt(r.id, 10) || 0) + '">'
+            + '<td><strong>' + escapeHtml(r.uf) + '</strong></td>'
+            + '<td>' + escapeHtml(r.empresa) + '</td>'
+            + '<td><i class="fa fa-user rep-list-icon" aria-hidden="true"></i> ' + escapeHtml(r.representante) + '</td>'
+            + '<td>' + (r.email ? '<a class="rep-item-email" href="mailto:' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</a>' : '—') + '</td>'
+            + '<td class="text-secondary">' + escapeHtml(r.contatos || '—') + '</td>'
+            + '</tr>';
+        }).join('');
+
+        Array.prototype.forEach.call(tbody.querySelectorAll('tr[data-id]'), function (tr) {
+          tr.addEventListener('click', function () {
+            abrirModal(parseInt(tr.getAttribute('data-id'), 10) || 0);
+          });
+        });
+
+        contador.textContent = itens.length + ' representante(s)';
+      }
+
+      function abrirModal(id) {
+        var item = null;
+        for (var i = 0; i < listaReps.length; i++) {
+          if (parseInt(listaReps[i].id, 10) === id) { item = listaReps[i]; break; }
+        }
+        if (!item) return;
+
+        document.getElementById('repModalLabel').textContent = item.empresa || 'Representante';
+
+        function campoModal(icone, rotulo, valor) {
+          return '<div class="rep-modal-info">'
+            + '<span class="rep-modal-icone"><i class="fa ' + icone + '" aria-hidden="true"></i></span>'
+            + '<div class="rep-modal-texto">'
+            + '<span class="rep-modal-label">' + rotulo + '</span>'
+            + '<span class="rep-modal-value">' + valor + '</span>'
+            + '</div></div>';
+        }
+
+        var html =
+            campoModal('fa-map-marker', 'Estado', escapeHtml(item.estado || '—'))
+          + campoModal('fa-hashtag', 'UF', '<strong>' + escapeHtml(item.uf || '—') + '</strong>')
+          + campoModal('fa-building', 'Empresa', escapeHtml(item.empresa || '—'))
+          + campoModal('fa-user', 'Representante', escapeHtml(item.representante || '—'))
+          + campoModal('fa-globe', 'Região', escapeHtml(item.regiao || '—'))
+          + campoModal('fa-envelope', 'E-mail', item.email ? '<a href="mailto:' + escapeHtml(item.email) + '">' + escapeHtml(item.email) + '</a>' : '—')
+          + campoModal('fa-phone', 'Contatos', escapeHtml(item.contatos || '—'));
+
+        document.getElementById('repModalBody').innerHTML = html;
+        new bootstrap.Modal(document.getElementById('repModal')).show();
+      }
+
+      async function exibirUf(uf, fixar) {
+        if (!uf) return;
+        var nome = nomeEstado(uf);
+        var paths = mapHolder.querySelectorAll('path');
+        paths.forEach(function (p) { p.classList.remove('is-active'); });
+        if (fixar) {
+          Array.prototype.forEach.call(paths, function (p) {
+            if ((p.id || '').toUpperCase() === uf) p.classList.add('is-active');
+          });
+        }
+
+        if (!cobertura.has(uf)) {
+          renderLista(uf, []);
+          return;
+        }
+
+        panel.innerHTML = '<p class="rep-loading">Carregando representantes de ' + escapeHtml(nome) + ' (' + escapeHtml(uf) + ')…</p>';
+        try {
+          if (!cache[uf]) {
+            var response = await fetch('./api/representantes.php?uf=' + encodeURIComponent(uf));
+            var payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || 'Erro no servidor.');
+            cache[uf] = payload.items || [];
+          }
+          renderLista(uf, cache[uf]);
+        } catch (erro) {
+          panel.innerHTML = '<p class="rep-error"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ' + escapeHtml(erro.message || 'Não foi possível carregar.') + '</p>';
+        }
+      }
+
+      async function initMapa() {
+        try {
+          var [svg, reps] = await Promise.all([
+            fetch('./assets/brazil-map.svg').then(function (r) { return r.text(); }),
+            fetch('./api/representantes.php').then(function (r) { return r.json(); })
+          ]);
+
+          (reps.items || []).forEach(function (r) { if (r.uf) cobertura.add(r.uf.toUpperCase()); });
+          listaReps = reps.items || [];
+          renderTabela(reps.items || []);
+
+          mapHolder.innerHTML = svg;
+          adicionarEtiquetas(mapHolder);
+          var paths = mapHolder.querySelectorAll('path');
+          Array.prototype.forEach.call(paths, function (p) {
+            var uf = (p.id || '').toUpperCase();
+            if (uf && cobertura.has(uf)) p.classList.add('is-covered');
+            p.addEventListener('mouseenter', function () { exibirUf(uf, false); });
+            p.addEventListener('click', function () { exibirUf(uf, true); });
+          });
+        } catch (erro) {
+          mapHolder.innerHTML = '<p class="rep-error"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Não foi possível carregar o mapa.</p>';
+        }
+      }
+
+      initMapa();
+    })();
+  </script>
+
+  <div class="modal fade" id="repModal" tabindex="-1" aria-labelledby="repModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="repModalLabel">Representante</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body" id="repModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/aos/aos.js"></script>
+  <script>AOS.init({ once: true });</script>
+</body>
+</html>
