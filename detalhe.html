@@ -4,8 +4,11 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Produto | Belair Auto Peças</title>
   <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/mobirise/css/mbr-additional.css">
   <link rel="stylesheet" href="./assets/belair-search.css">
+  <link rel="stylesheet" href="./assets/belair-cotacao.css">
+  <link rel="stylesheet" href="./assets/belair-feedback.css">
   <style id="belair-detail-style">
     body { background: #f5f8fc; color: #001f5b; }
     .product-page { min-height: calc(100vh - 5.25rem); padding: 5rem 1rem 5.25rem; }
@@ -26,6 +29,7 @@
   <div id="site-topo"></div>
 
   <main id="product-app" class="product-page">
+    <div v-if="flashVisible" class="belair-flash" role="status" aria-live="polite"><span class="fa fa-check" aria-hidden="true"></span><span>Produto colocado na cotação</span></div>
     <div class="product-card" v-if="product">
       <span class="product-kicker">Detalhes do produto</span><h1 class="product-title">{{ product.descricao || 'Produto Belair' }}</h1>
       <div class="product-grid">
@@ -34,9 +38,10 @@
         <div class="product-field"><span class="product-field-label">Montadora</span><span class="product-field-value">{{ product.montadora || '—' }}</span></div>
         <div class="product-field"><span class="product-field-label">Aplicação</span><span class="product-field-value">{{ product.aplicacao || '—' }}</span></div>
       </div>
-      <p class="product-description" v-if="product.descricao">{{ product.descricao }}</p><a class="product-back" href="index.html">← Voltar para a página inicial</a>
+      <button class="product-budget-button product-detail-budget" type="button" @click="addToBudget"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
+      <p class="product-description" v-if="product.descricao">{{ product.descricao }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a>
     </div>
-    <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="index.html">← Voltar para a página inicial</a></div>
+    <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a></div>
   </main>
 
   <div id="site-rodape"></div>
@@ -45,6 +50,7 @@
   <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
   <script src="./assets/theme/js/script.js"></script>
+  <script src="./assets/js/cotacao.js"></script>
   <script>
     (function () {
       function execScripts(container) {
@@ -96,7 +102,9 @@
     })();
   </script>
   <script>
-    Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.' }), async mounted() {
+    Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.', flashVisible: false, flashTimer: null }), methods: {
+      addToBudget() { if (!this.product) return; window.BelairOrcamento.add(this.product); this.flashVisible = true; window.clearTimeout(this.flashTimer); this.flashTimer = window.setTimeout(() => { this.flashVisible = false; }, 3000); }
+    }, async mounted() {
       const id = new URLSearchParams(window.location.search).get('id'); if (!id) { this.loading = false; return; }
       try { const response = await fetch(`api/produto.php?id=${encodeURIComponent(id)}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error); this.product = payload.item; }
       catch (error) { this.error = error.message || 'Não foi possível carregar o produto.'; } finally { this.loading = false; }

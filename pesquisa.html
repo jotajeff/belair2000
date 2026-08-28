@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesquisa | Belair Auto Peças</title>
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/belair-search.css">
+  <link rel="stylesheet" id="belair-pesquisa-css" href="./assets/belair-pesquisa.css">
+  <link rel="stylesheet" href="./assets/belair-feedback.css">
+</head>
+<body class="pesquisa-page">
+  <div id="site-topo"></div>
+
+  <main id="pesquisa-app" class="pesquisa-main">
+    <div v-if="flashVisible" class="belair-flash" role="status" aria-live="polite"><span class="fa fa-check" aria-hidden="true"></span><span>Produto colocado na cotação</span></div>
+    <div class="pesquisa-heading">
+      <span class="pesquisa-kicker">Belair Auto Peças</span>
+      <h1 class="pesquisa-title">Pesquisar produtos</h1>
+      <p class="pesquisa-subtitle">Escolha uma sessão e digite parte do termo procurado.</p>
+    </div>
+
+    <div class="pesquisa-box">
+      <fieldset class="pesquisa-sessao-select" role="radiogroup" aria-label="Sessão da pesquisa">
+        <legend class="pesquisa-sessao-legend">Sessão</legend>
+        <div class="pesquisa-sessao-opcoes">
+          <label class="pesquisa-sessao-opcao">
+            <input
+              type="radio"
+              name="pesquisa-sessao"
+              value=""
+              v-model="sessaoId"
+              @change="onSessaoChange"
+            />
+            <span>Todas as sessões</span>
+          </label>
+          <label
+            v-for="sessao in sessoesOpcoes"
+            :key="sessao.id"
+            class="pesquisa-sessao-opcao"
+          >
+            <input
+              type="radio"
+              name="pesquisa-sessao"
+              :value="String(sessao.id)"
+              v-model="sessaoId"
+              @change="onSessaoChange"
+            />
+            <span>{{ sessao.sessao }}</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <form class="belair-search-form" @submit.prevent="search" role="search">
+        <span class="belair-search-icon fa fa-search" aria-hidden="true"></span>
+        <input
+          id="pesquisa-input"
+          class="belair-search-input"
+          v-model.trim="query"
+          @input="scheduleSearch"
+          type="search"
+          autocomplete="off"
+          placeholder="Digite uma descrição ou aplicação"
+          aria-describedby="pesquisa-status"
+        />
+        <button class="belair-search-button" type="submit">Pesquisar</button>
+      </form>
+      <p id="pesquisa-status" class="pesquisa-status" role="status" aria-live="polite">
+        {{ statusMessage }}
+      </p>
+
+      <div v-if="hasSearched && !loading && !apiError" class="pesquisa-results">
+        <template v-if="sessoes.length || produtos.length">
+          <h2 v-if="sessoes.length && !sessaoId" class="pesquisa-group-title">Categorias</h2>
+          <ul v-if="sessoes.length" class="pesquisa-sessoes">
+            <li v-for="sessao in sessoes" :key="sessao.id">
+              <a
+                class="pesquisa-sessao"
+                :href="`produtos.html?sessao=${sessao.id}`"
+                :style="{ '--session-color': validSessionColor(sessao.cor_hex) }"
+              >
+                <span class="pesquisa-sessao-swatch" aria-hidden="true"></span>
+                <span class="pesquisa-sessao-name">{{ sessao.sessao }}</span>
+                <span class="pesquisa-sessao-arrow fa fa-angle-right" aria-hidden="true"></span>
+              </a>
+            </li>
+          </ul>
+
+          <div v-if="produtos.length" class="pesquisa-results-heading">
+            <h2 class="pesquisa-group-title">Produtos</h2>
+            <div class="pesquisa-view-toggle" role="group" aria-label="Formato dos resultados">
+              <button type="button" class="pesquisa-view-button" :class="{ 'is-active': viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'">
+                <span class="fa fa-list" aria-hidden="true"></span> Lista
+              </button>
+              <button type="button" class="pesquisa-view-button" :class="{ 'is-active': viewMode === 'card' }" :aria-pressed="viewMode === 'card'" @click="viewMode = 'card'">
+                <span class="fa fa-th-large" aria-hidden="true"></span> Cards
+              </button>
+            </div>
+          </div>
+          <ul v-if="produtos.length" class="belair-search-results" :class="{ 'pesquisa-card-view': viewMode === 'card' }" aria-label="Produtos encontrados">
+            <li v-for="product in produtos" :key="product.id">
+                <div class="belair-result-row">
+                <a class="belair-result" :href="`detalhe.html?id=${product.id}`">
+                <span class="belair-result-main">
+                  <span class="belair-result-code">{{ product.numero_belair || 'SEM CÓDIGO' }}</span>
+                  <span class="belair-result-title">{{ product.descricao || 'Produto Belair' }}</span>
+                  <span class="belair-result-meta">
+                    {{ product.montadora || 'Aplicação não informada' }} · {{ product.aplicacao || 'Consulte os detalhes' }}
+                  </span>
+                  <span v-if="product.sessao_nome" class="belair-result-session">{{ product.sessao_nome }}</span>
+                </span>
+                <span class="belair-result-arrow fa fa-angle-right" aria-hidden="true"></span>
+                </a>
+                <button class="belair-result-budget" type="button" @click="addToBudget(product)" title="Colocar na cotação" aria-label="Colocar na cotação">
+                  <span class="fa fa-pencil" aria-hidden="true"></span>
+                </button>
+                </div>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="pesquisa-empty">Nenhum resultado encontrado para essa busca.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-rodape"></div>
+
+  <script src="./assets/js/vue.global.prod.js"></script>
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
+  <script src="./assets/theme/js/script.js"></script>
+  <script src="./assets/js/cotacao.js"></script>
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) { novo.src = old.src; } else { novo.textContent = old.textContent; }
+          old.replaceWith(novo);
+        });
+      }
+
+      async function loadPartials() {
+        try {
+          var [topo, rodape] = await Promise.all([
+            fetch('./partials/topo.html').then(function (r) { return r.text(); }),
+            fetch('./partials/rodape.html').then(function (r) { return r.text(); })
+          ]);
+
+          var topoDoc = new DOMParser().parseFromString(topo, 'text/html');
+
+          var usados = new Set(Array.prototype.map.call(
+            document.querySelectorAll('link[rel="stylesheet"]'),
+            function (l) { return new URL(l.getAttribute('href'), location.href).pathname; }
+          ));
+
+          topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            var caminho = new URL(link.getAttribute('href'), location.href).pathname;
+            if (!usados.has(caminho)) {
+              document.head.appendChild(link.cloneNode(true));
+              usados.add(caminho);
+            }
+          });
+
+          var css = document.getElementById('belair-pesquisa-css');
+          if (css) document.head.appendChild(css);
+
+          document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+
+          var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
+          document.getElementById('site-rodape').innerHTML = rodapeDoc.body.innerHTML;
+
+          execScripts(document.getElementById('site-topo'));
+          execScripts(document.getElementById('site-rodape'));
+        } catch (error) {
+          console.error('Erro ao carregar topo/rodapé:', error);
+        }
+      }
+
+      loadPartials();
+    })();
+  </script>
+  <script>
+    Vue.createApp({
+      data: () => ({
+        query: '',
+        sessaoId: '',
+        sessoes: [],
+        sessoesOpcoes: [],
+        produtos: [],
+        loading: false,
+        hasSearched: false,
+        timer: null,
+        apiError: '',
+        viewMode: 'list',
+        flashVisible: false,
+        flashTimer: null
+      }),
+      computed: {
+        statusMessage() {
+          if (this.loading) return 'Buscando…';
+          if (this.apiError) return this.apiError;
+          if (!this.hasSearched) return 'Digite pelo menos 2 caracteres para pesquisar.';
+          return '';
+        }
+      },
+      methods: {
+        addToBudget(product) { window.BelairOrcamento.add(product); this.flashVisible = true; window.clearTimeout(this.flashTimer); this.flashTimer = window.setTimeout(() => { this.flashVisible = false; }, 3000); },
+        validSessionColor(value) {
+          const color = String(value || '').trim();
+          return /^#[0-9a-f]{6}$/i.test(color) ? color : '#28a9e0';
+        },
+        async loadSessoesOpcoes() {
+          try {
+            const response = await fetch('./api/menu.php');
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || 'Erro ao carregar as sessões.');
+            this.sessoesOpcoes = (payload.items || []).slice().sort((a, b) =>
+              String(a.sessao || '').localeCompare(String(b.sessao || ''), 'pt-BR', { sensitivity: 'base' })
+            );
+          } catch (error) {
+            console.error('Sessões:', error);
+          }
+        },
+        onSessaoChange() {
+          if (this.query.length >= 2) this.search();
+        },
+        scheduleSearch() {
+          window.clearTimeout(this.timer);
+          this.apiError = '';
+          if (this.query.length < 2) {
+            this.sessoes = [];
+            this.produtos = [];
+            this.hasSearched = false;
+            return;
+          }
+          this.timer = window.setTimeout(() => this.search(), 280);
+        },
+        async search() {
+          if (this.query.length < 2) {
+            this.sessoes = [];
+            this.produtos = [];
+            this.hasSearched = false;
+            return;
+          }
+          this.loading = true;
+          this.apiError = '';
+          try {
+            const params = new URLSearchParams({ q: this.query });
+            if (this.sessaoId) params.set('sessao', this.sessaoId);
+            const response = await fetch(`./api/pesquisa.php?${params.toString()}`);
+            const raw = await response.text();
+            let payload = {};
+            try { payload = raw ? JSON.parse(raw) : {}; } catch (parseError) {
+              throw new Error(`A API retornou uma resposta inválida (HTTP ${response.status}).`);
+            }
+            if (!response.ok) throw new Error(payload.error || `Erro no servidor (HTTP ${response.status}).`);
+            this.sessoes = payload.sessoes || [];
+            this.produtos = payload.produtos || [];
+          } catch (error) {
+            this.sessoes = [];
+            this.produtos = [];
+            this.apiError = error.message || 'Não foi possível realizar a pesquisa.';
+            console.error(error);
+          } finally {
+            this.loading = false;
+            this.hasSearched = true;
+          }
+        }
+      },
+      async mounted() {
+        await this.loadSessoesOpcoes();
+        const params = new URLSearchParams(window.location.search);
+        const sessaoParam = params.get('sessao');
+        if (sessaoParam && /^\d+$/.test(sessaoParam)) {
+          this.sessaoId = sessaoParam;
+        }
+        const q = (params.get('q') || '').trim();
+        if (q) { this.query = q; await this.search(); }
+      }
+    }).mount('#pesquisa-app');
+  </script>
+</body>
+</html>

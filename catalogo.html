@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo | Belair Auto Peças</title>
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" id="belair-catalogo-css" href="./assets/belair-catalogo.css">
+</head>
+<body class="catalogo-page">
+  <div id="site-topo"></div>
+
+  <main class="catalogo-main">
+    <section class="catalogo-shell" aria-labelledby="catalogo-titulo">
+      <header class="catalogo-heading">
+        <span class="catalogo-kicker">Belair Auto Peças</span>
+        <h1 id="catalogo-titulo" class="catalogo-title">Catálogo de Produtos</h1>
+        <p class="catalogo-subtitle">Navegue pelas páginas do catálogo com efeito de livro.</p>
+      </header>
+
+      <div class="catalogo-toolbar" role="toolbar" aria-label="Controles do catálogo">
+        <button id="catalogo-prev" class="catalogo-btn" type="button" disabled>
+          <i class="fa fa-chevron-left" aria-hidden="true"></i> Anterior
+        </button>
+        <span id="catalogo-count" class="catalogo-count">—</span>
+        <button id="catalogo-next" class="catalogo-btn" type="button" disabled>
+          Próximo <i class="fa fa-chevron-right" aria-hidden="true"></i>
+        </button>
+        <a id="catalogo-download" class="catalogo-download" href="./assets/pdf/2027_catalogo_belair.pdf" target="_blank" rel="noopener">
+          <i class="fa fa-download" aria-hidden="true"></i> Baixar PDF
+        </a>
+        <button id="catalogo-fullscreen" class="catalogo-btn" type="button" title="Expandir em tela cheia">
+          <i class="fa fa-expand" aria-hidden="true"></i> Tela cheia
+        </button>
+      </div>
+
+      <div class="catalogo-stage">
+        <div id="catalogo-loading" class="catalogo-loading" role="status" aria-live="polite">
+          <p class="catalogo-loading-title">Preparando catálogo…</p>
+          <div class="catalogo-progress"><div id="catalogo-progress-bar" class="catalogo-progress-bar"></div></div>
+          <p id="catalogo-progress-text" class="catalogo-progress-text">Lendo o arquivo PDF.</p>
+        </div>
+        <div id="catalogo-flipbook" aria-label="Catálogo de produtos Belair"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-rodape"></div>
+
+  <script src="./assets/js/vue.global.prod.js"></script>
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
+  <script src="./assets/theme/js/script.js"></script>
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) { novo.src = old.src; } else { novo.textContent = old.textContent; }
+          old.replaceWith(novo);
+        });
+      }
+
+      async function loadPartials() {
+        try {
+          var [topo, rodape] = await Promise.all([
+            fetch('./partials/topo.html').then(function (r) { return r.text(); }),
+            fetch('./partials/rodape.html').then(function (r) { return r.text(); })
+          ]);
+
+          var topoDoc = new DOMParser().parseFromString(topo, 'text/html');
+
+          var usados = new Set(Array.prototype.map.call(
+            document.querySelectorAll('link[rel="stylesheet"]'),
+            function (l) { return new URL(l.getAttribute('href'), location.href).pathname; }
+          ));
+
+          topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            var caminho = new URL(link.getAttribute('href'), location.href).pathname;
+            if (!usados.has(caminho)) {
+              document.head.appendChild(link.cloneNode(true));
+              usados.add(caminho);
+            }
+          });
+
+          var css = document.getElementById('belair-catalogo-css');
+          if (css) document.head.appendChild(css);
+
+          document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+
+          var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
+          document.getElementById('site-rodape').innerHTML = rodapeDoc.body.innerHTML;
+
+          execScripts(document.getElementById('site-topo'));
+          execScripts(document.getElementById('site-rodape'));
+        } catch (error) {
+          console.error('Erro ao carregar topo/rodapé:', error);
+        }
+      }
+
+      loadPartials();
+    })();
+  </script>
+
+  <script src="./assets/js/pdf.min.js"></script>
+  <script src="./assets/js/page-flip.browser.min.js"></script>
+  <script>
+    (function () {
+      var PDF_URL = './assets/pdf/2027_catalogo_belair.pdf';
+      var loading = document.getElementById('catalogo-loading');
+      var progressBar = document.getElementById('catalogo-progress-bar');
+      var progressText = document.getElementById('catalogo-progress-text');
+      var count = document.getElementById('catalogo-count');
+      var prev = document.getElementById('catalogo-prev');
+      var next = document.getElementById('catalogo-next');
+      var flipBook = null;
+      var totalPages = 0;
+      var currentPage = 0;
+
+      function setProgress(pct, texto) {
+        progressBar.style.width = pct + '%';
+        if (texto) progressText.textContent = texto;
+      }
+
+      function showError(msg) {
+        loading.innerHTML = '<p class="catalogo-error">' + msg + '</p>';
+      }
+
+      function renderPage(page) {
+        var scale = 1.5;
+        var viewport = page.getViewport({ scale: scale });
+        var canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        var ctx = canvas.getContext('2d');
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+          return { canvas: canvas, width: viewport.width, height: viewport.height };
+        });
+      }
+
+      async function buildFlipbook() {
+        if (typeof pdfjsLib === 'undefined') { showError('Não foi possível carregar o leitor de PDF.'); return; }
+        if (typeof St === 'undefined' || typeof St.PageFlip === 'undefined') { showError('Não foi possível carregar o efeito de livro.'); return; }
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = './assets/js/pdf.worker.min.js';
+
+        var pdf;
+        try {
+          pdf = await pdfjsLib.getDocument({ url: PDF_URL }).promise;
+        } catch (error) {
+          showError('Não foi possível ler o arquivo do catálogo.');
+          return;
+        }
+
+        totalPages = pdf.numPages;
+        var images = [];
+        var aspectRatio = null;
+
+        for (var i = 1; i <= totalPages; i++) {
+          setProgress(Math.round((i / totalPages) * 100), 'Página ' + i + ' de ' + totalPages);
+          var page = await pdf.getPage(i);
+          var rendered = await renderPage(page);
+          if (!aspectRatio) aspectRatio = rendered.width / rendered.height;
+          images.push(rendered.canvas.toDataURL('image/jpeg', 0.9));
+          rendered.canvas.width = 0;
+          rendered.canvas.height = 0;
+        }
+
+        var width = 480;
+        var height = Math.round(width / aspectRatio);
+
+        flipBook = new St.PageFlip(document.getElementById('catalogo-flipbook'), {
+          width: width,
+          height: height,
+          size: 'stretch',
+          maxShadowOpacity: 0.4,
+          showCover: true,
+          mobileScrollSupport: false,
+          swipeDistance: 25,
+          clickEventForward: true,
+          usePortrait: true,
+          flippingTime: 650,
+          disableFlipByClick: false,
+        });
+
+        flipBook.loadFromImages(images);
+        flipBook.on('flip', function (e) {
+          currentPage = e.data.currentPageIndex;
+          count.textContent = (currentPage + 1) + ' de ' + totalPages;
+          prev.disabled = currentPage <= 0;
+          next.disabled = currentPage >= flipBook.getPageCount() - 1;
+        });
+
+        prev.addEventListener('click', function () { flipBook.flipPrev(); });
+        next.addEventListener('click', function () { flipBook.flipNext(); });
+
+        loading.style.display = 'none';
+        document.getElementById('catalogo-flipbook').style.visibility = 'visible';
+        count.textContent = '1 de ' + totalPages;
+        next.disabled = false;
+      }
+
+      function setupFullscreen() {
+        var stage = document.querySelector('.catalogo-stage');
+        var btn = document.getElementById('catalogo-fullscreen');
+        if (!stage || !btn) return;
+
+        function isFullscreen() {
+          return document.fullscreenElement || document.webkitFullscreenElement || null;
+        }
+
+        function setBtnState() {
+          var on = !!isFullscreen();
+          btn.innerHTML = on
+            ? '<i class="fa fa-compress" aria-hidden="true"></i> Sair da tela cheia'
+            : '<i class="fa fa-expand" aria-hidden="true"></i> Tela cheia';
+          btn.title = on ? 'Sair da tela cheia' : 'Expandir em tela cheia';
+        }
+
+        btn.addEventListener('click', function () {
+          if (isFullscreen()) {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } else {
+            if (stage.requestFullscreen) stage.requestFullscreen();
+            else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+          }
+        });
+
+        document.addEventListener('fullscreenchange', setBtnState);
+        document.addEventListener('webkitfullscreenchange', setBtnState);
+        setBtnState();
+      }
+
+      setupFullscreen();
+      buildFlipbook();
+    })();
+  </script>
+</body>
+</html>

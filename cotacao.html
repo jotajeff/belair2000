@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cotação Online | Belair Auto Peças</title>
+  <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
+  <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/belair-cotacao.css">
+</head>
+<body class="budget-page">
+  <div id="site-topo"></div>
+  <main id="budget-app" class="budget-main">
+    <div class="budget-shell">
+      <div class="budget-heading">
+        <span class="budget-kicker">Belair Auto Peças</span>
+        <h1 class="budget-title">Minha cotação</h1>
+        <p class="budget-subtitle">Confira os produtos selecionados e ajuste as quantidades.</p>
+      </div>
+      <ul v-if="items.length" class="budget-list" aria-label="Produtos selecionados para cotação">
+        <li v-for="item in items" :key="item.id" class="budget-item">
+          <div>
+            <span class="budget-item-code">{{ item.numero_belair || 'SEM CÓDIGO' }}</span>
+            <span class="budget-item-name">{{ item.descricao }}</span>
+            <span class="budget-item-meta">{{ item.montadora || 'Montadora não informada' }} · {{ item.aplicacao }}</span>
+            <span v-if="item.sessao_nome" class="budget-item-meta">{{ item.sessao_nome }}</span>
+          </div>
+          <div class="budget-quantity">
+            <label :for="`quantidade-${item.id}`">Quantidade</label>
+            <input :id="`quantidade-${item.id}`" type="number" min="1" max="999" :value="item.quantidade" @change="updateQuantity(item.id, $event.target.value)">
+          </div>
+          <button class="budget-remove" type="button" title="Excluir produto" :aria-label="`Excluir ${item.descricao}`" @click="removeItem(item.id)"><span class="fa fa-trash" aria-hidden="true"></span></button>
+        </li>
+      </ul>
+      <div v-else class="budget-empty">
+        <p>Você ainda não adicionou produtos à cotação.</p>
+        <a class="budget-back" href="pesquisa.html">Pesquisar produtos</a>
+      </div>
+      <p v-if="items.length" class="budget-total">{{ totalQuantity }} item(ns) selecionado(s).</p>
+      <form v-if="items.length" class="budget-submit" @submit.prevent="submitQuote">
+        <div class="budget-submit-field">
+          <label for="representante">Representante</label>
+          <select id="representante" v-model="representanteId" required :disabled="loadingRepresentantes || submitting">
+            <option value="">Selecione o Representante mais próximo de você</option>
+            <option v-for="representante in representantes" :key="representante.id" :value="String(representante.id)">
+              {{ representante.uf }} — {{ representante.empresa }} — {{ representante.representante }}
+            </option>
+          </select>
+        </div>
+        <button class="budget-submit-button" type="submit" :disabled="submitting || loadingRepresentantes || !representantes.length">
+          <span class="fa fa-paper-plane" aria-hidden="true"></span>{{ submitting ? 'Enviando…' : 'Enviar' }}
+        </button>
+      </form>
+      <p v-if="submitError" class="budget-message budget-message-error" role="alert">{{ submitError }}</p>
+      <p v-if="successMessage" class="budget-message budget-message-success" role="status">{{ successMessage }}</p>
+    </div>
+  </main>
+  <div id="site-rodape"></div>
+
+  <script src="./assets/js/vue.global.prod.js"></script>
+  <script src="./assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/dropdown/js/navbar-dropdown.js"></script>
+  <script src="./assets/theme/js/script.js"></script>
+  <script src="./assets/js/cotacao.js"></script>
+  <script>
+    (function () {
+      function execScripts(container) {
+        container.querySelectorAll('script').forEach(function (old) {
+          var novo = document.createElement('script');
+          if (old.src) novo.src = old.src; else novo.textContent = old.textContent;
+          old.replaceWith(novo);
+        });
+      }
+      Promise.all([
+        fetch('./partials/topo.html').then(function (response) { return response.text(); }),
+        fetch('./partials/rodape.html').then(function (response) { return response.text(); })
+      ]).then(function (partials) {
+        var topoDoc = new DOMParser().parseFromString(partials[0], 'text/html');
+        var loadedStyles = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+          return new URL(link.getAttribute('href'), location.href).pathname;
+        });
+        topoDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+          var path = new URL(link.getAttribute('href'), location.href).pathname;
+          if (loadedStyles.indexOf(path) === -1) { document.head.appendChild(link.cloneNode(true)); loadedStyles.push(path); }
+        });
+        document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
+        document.getElementById('site-rodape').innerHTML = new DOMParser().parseFromString(partials[1], 'text/html').body.innerHTML;
+        execScripts(document.getElementById('site-topo'));
+        execScripts(document.getElementById('site-rodape'));
+      }).catch(function (error) { console.error('Erro ao carregar topo/rodapé:', error); });
+    })();
+
+    Vue.createApp({
+      data: function () { return { items: window.BelairOrcamento.getItems(), representantes: [], representanteId: '', loadingRepresentantes: true, submitting: false, submitError: '', successMessage: '' }; },
+      computed: {
+        totalQuantity: function () { return this.items.reduce(function (total, item) { return total + (Number(item.quantidade) || 0); }, 0); }
+      },
+      methods: {
+        refresh: function () { this.items = window.BelairOrcamento.getItems(); },
+        updateQuantity: function (id, quantity) { window.BelairOrcamento.updateQuantity(id, quantity); this.refresh(); },
+        removeItem: function (id) { window.BelairOrcamento.remove(id); this.refresh(); },
+        async loadRepresentantes() {
+          try {
+            const response = await fetch('./api/cotacao.php');
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || 'Não foi possível carregar os representantes.');
+            this.representantes = payload.items || [];
+          } catch (error) {
+            this.submitError = error.message || 'Não foi possível carregar os representantes.';
+          } finally {
+            this.loadingRepresentantes = false;
+          }
+        },
+        async submitQuote() {
+          this.submitError = '';
+          this.successMessage = '';
+          if (!this.representanteId || !this.items.length) return;
+          this.submitting = true;
+          try {
+            const response = await fetch('./api/cotacao.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id_cliente: 0,
+                id_representante: Number(this.representanteId),
+                items: this.items.map(item => ({ id: item.id, quantidade: item.quantidade }))
+              })
+            });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || 'Não foi possível enviar a cotação.');
+            window.BelairOrcamento.clear();
+            this.representanteId = '';
+            this.successMessage = `Cotação #${payload.id} enviada com sucesso.`;
+          } catch (error) {
+            this.submitError = error.message || 'Não foi possível enviar a cotação.';
+          } finally {
+            this.submitting = false;
+          }
+        }
+      },
+      mounted: function () { window.addEventListener('belair:orcamento-alterado', this.refresh); this.loadRepresentantes(); }
+    }).mount('#budget-app');
+  </script>
+</body>
+</html>
