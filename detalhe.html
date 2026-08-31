@@ -6,10 +6,10 @@
   <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/mobirise/css/mbr-additional.css">
-  <link rel="stylesheet" href="./assets/belair-search.css">
-  <link rel="stylesheet" id="belair-products-css" href="./assets/belair-products.css">
-  <link rel="stylesheet" href="./assets/belair-cotacao.css">
-  <link rel="stylesheet" href="./assets/belair-feedback.css">
+  <link rel="stylesheet" href="./assets/css/belair-search.css">
+  <link rel="stylesheet" id="belair-products-css" href="./assets/css/belair-products.css">
+  <link rel="stylesheet" href="./assets/css/belair-cotacao.css">
+  <link rel="stylesheet" href="./assets/css/belair-feedback.css">
   <style id="belair-detail-style">
     body { background: #f5f8fc; color: #001f5b; }
     .product-page { min-height: calc(100vh - 5.25rem); padding: 5rem 1rem 5.25rem; }
@@ -49,7 +49,7 @@
         <div class="product-field"><span class="product-field-label">Montadora</span><span class="product-field-value">{{ product.montadora || '—' }}</span></div>
         <div class="product-field"><span class="product-field-label">Aplicação</span><span class="product-field-value">{{ product.aplicacao || '—' }}</span></div>
       </div>
-      <button class="product-budget-button product-detail-budget" type="button" @click="addToBudget(product)"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
+      <button class="product-budget-button product-detail-budget" type="button" @click="addToBudget(product)"><span class="mobi-mbri mobi-mbri-contact-form mbr-iconfont" aria-hidden="true"></span><span>Colocar na cotação</span></button>
       <p class="product-description" v-if="product.descricao">{{ product.descricao }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a>
     </div>
     <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a></div>

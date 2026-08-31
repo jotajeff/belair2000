@@ -5,8 +5,8 @@
   <title>Produtos | Belair Auto Peças</title>
   <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" id="belair-products-css" href="./assets/belair-products.css">
-  <link rel="stylesheet" href="./assets/belair-feedback.css">
+  <link rel="stylesheet" id="belair-products-css" href="./assets/css/belair-products.css">
+  <link rel="stylesheet" href="./assets/css/belair-feedback.css">
 </head>
 <body class="catalog-page">
   <div id="site-topo"></div>
@@ -27,7 +27,7 @@
           </div>
           <div class="product-application-label">APLICAÇÃO</div>
           <div class="product-card-body"><p class="product-description">{{ product.descricao || 'Descrição não informada' }}</p><p class="product-application">{{ product.aplicacao || 'Aplicação não informada' }}</p></div>
-          <button class="product-budget-button" type="button" @click="addToBudget(product)"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
+          <button class="product-budget-button" type="button" @click="addToBudget(product)"><span class="mobi-mbri mobi-mbri-contact-form mbr-iconfont" aria-hidden="true"></span><span>Colocar na cotação</span></button>
         </article>
       </div>
       <nav v-if="totalPages > 1" class="catalog-pagination mt-5" aria-label="Paginação de produtos">

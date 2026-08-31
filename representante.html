@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="./assets/aos/aos.css">
-  <link rel="stylesheet" id="belair-rep-css" href="./assets/belair-representantes.css">
+  <link rel="stylesheet" id="belair-rep-css" href="./assets/css/belair-representantes.css">
 </head>
 <body class="rep-page">
   <div id="site-topo"></div>
@@ -144,6 +144,10 @@
 
       function adicionarEtiquetas(svgRoot) {
         var ns = 'http://www.w3.org/2000/svg';
+        var grupo = document.createElementNS(ns, 'g');
+        grupo.setAttribute('class', 'rep-uf-labels');
+        grupo.setAttribute('aria-hidden', 'true');
+
         svgRoot.querySelectorAll('path').forEach(function (p) {
           var uf = (p.id || '').toUpperCase();
           if (!uf) return;
@@ -154,8 +158,10 @@
           texto.setAttribute('text-anchor', 'middle');
           texto.setAttribute('class', 'rep-uf-label');
           texto.textContent = uf;
-          svgRoot.appendChild(texto);
+          grupo.appendChild(texto);
         });
+
+        svgRoot.appendChild(grupo);
       }
 
       function renderLista(uf, itens) {
@@ -274,7 +280,7 @@
       async function initMapa() {
         try {
           var [svg, reps] = await Promise.all([
-            fetch('./assets/brazil-map.svg').then(function (r) { return r.text(); }),
+            fetch('./assets/svg/brazil-map.svg').then(function (r) { return r.text(); }),
             fetch('./api/representantes.php').then(function (r) { return r.json(); })
           ]);
 
@@ -283,13 +289,27 @@
           renderTabela(reps.items || []);
 
           mapHolder.innerHTML = svg;
-          adicionarEtiquetas(mapHolder);
-          var paths = mapHolder.querySelectorAll('path');
+          var svgRoot = mapHolder.querySelector('svg');
+          if (!svgRoot) throw new Error('Mapa inválido.');
+          svgRoot.setAttribute('role', 'img');
+          svgRoot.setAttribute('aria-label', 'Mapa do Brasil com a UF de cada estado');
+          adicionarEtiquetas(svgRoot);
+          var paths = svgRoot.querySelectorAll('path');
           Array.prototype.forEach.call(paths, function (p) {
             var uf = (p.id || '').toUpperCase();
+            var nome = nomeEstado(uf);
             if (uf && cobertura.has(uf)) p.classList.add('is-covered');
+            p.setAttribute('tabindex', '0');
+            p.setAttribute('role', 'button');
+            p.setAttribute('aria-label', nome + ' (' + uf + ')');
             p.addEventListener('mouseenter', function () { exibirUf(uf, false); });
             p.addEventListener('click', function () { exibirUf(uf, true); });
+            p.addEventListener('keydown', function (event) {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                exibirUf(uf, true);
+              }
+            });
           });
         } catch (erro) {
           mapHolder.innerHTML = '<p class="rep-error"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Não foi possível carregar o mapa.</p>';

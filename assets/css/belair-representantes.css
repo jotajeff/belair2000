@@ -10,8 +10,10 @@
 .rep-map-title, .rep-panel-title { font-size: 1.05rem; font-weight: 800; margin: 0 0 .9rem; }
 .rep-map-title .fa, .rep-panel-title .fa { color: #168ec3; margin-right: .4rem; }
 #rep-map { width: 100%; height: auto; display: block; }
+#rep-map svg { display: block; height: auto; overflow: visible; width: 100%; }
 #rep-map path { cursor: pointer; fill: #dbe4f1; stroke: #ffffff; stroke-width: 1.25; transition: fill .18s ease; }
 #rep-map path:hover { fill: #1aa3d8; }
+#rep-map path:focus-visible { outline: none; stroke: #001f5b; stroke-width: 2.5; }
 #rep-map path.is-covered { fill: #06a9e5; }
 #rep-map path.is-covered:hover { fill: #0486b8; }
 #rep-map path.is-active { fill: #e8a33d; stroke: #fff; }

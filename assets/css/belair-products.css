@@ -28,7 +28,7 @@
 .product-budget-button { align-items: center; background: #000; border: 0; border-radius: 999px; color: #fff; cursor: pointer; display: flex; font-size: .82rem; font-weight: 700; gap: .5rem; justify-content: center; margin: 0 auto 1.15rem; min-height: 2.7rem; padding: .65rem 1rem; transition: background .2s ease, transform .2s ease; }
 .product-budget-button:hover { background: #168ec3; transform: translateY(-1px); }
 .product-budget-button:focus-visible { outline: 3px solid rgba(40,169,224,.45); outline-offset: 3px; }
-.product-budget-button .fa { align-items: center; background: #fff; border-radius: 50%; color: #000; display: inline-flex; height: 1.35rem; justify-content: center; width: 1.35rem; }
+.product-budget-button .fa, .product-budget-button .mbr-iconfont { align-items: center; background: #fff; border-radius: 50%; color: #000; display: inline-flex; font-size: .85rem; height: 1.35rem; justify-content: center; line-height: 1; width: 1.35rem; }
 .catalog-status { color: #526681; margin: 2rem auto 0; max-width: 1180px; text-align: center; }
 .catalog-error { color: #b42318; }
 .catalog-loading { color: #168ec3; }
