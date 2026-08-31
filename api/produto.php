@@ -6,7 +6,7 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_ran
 if (!$id) jsonResponse(['error' => 'Produto não encontrado.'], 404);
 
 $statement = database()->prepare(
-    'SELECT id, numero_belair, numero_oem, montadora, descricao, aplicacao
+    'SELECT id, sessao, numero_belair, numero_oem, montadora, descricao, aplicacao, img
      FROM bl_tbProduto WHERE id = :id AND ativo = 1 LIMIT 1'
 );
 $statement->execute(['id' => $id]);

@@ -10,10 +10,10 @@ if ($queryLength > 100) $query = function_exists('mb_substr') ? mb_substr($query
 
 if ($sessao) {
     $statement = database()->prepare(
-        'SELECT id, numero_belair, numero_oem, montadora, descricao, aplicacao
-         FROM bl_tbProduto
-         WHERE ativo = 1 AND sessao = :sessao
-         ORDER BY  numero_belair ASC'
+'SELECT id, numero_belair, numero_oem, montadora, descricao, aplicacao, img
+     FROM bl_tbProduto
+     WHERE ativo = 1 AND sessao = :sessao
+     ORDER BY  numero_belair ASC'
     );
     $statement->execute(['sessao' => $sessao]);
     jsonResponse(['items' => $statement->fetchAll()]);
@@ -22,7 +22,7 @@ if ($sessao) {
 if ($query === '') jsonResponse(['items' => []]);
 
 $statement = database()->prepare(
-    'SELECT id, numero_belair, numero_oem, montadora, descricao, aplicacao
+    'SELECT id, numero_belair, numero_oem, montadora, descricao, aplicacao, img
      FROM bl_tbProduto
      WHERE ativo = 1 AND (descricao LIKE :descricao OR aplicacao LIKE :aplicacao)
      ORDER BY numero_belair ASC LIMIT 5'

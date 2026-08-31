@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./assets/FontAwesome/css/font-awesome.css">
   <link rel="stylesheet" href="./assets/mobirise/css/mbr-additional.css">
   <link rel="stylesheet" href="./assets/belair-search.css">
+  <link rel="stylesheet" id="belair-products-css" href="./assets/belair-products.css">
   <link rel="stylesheet" href="./assets/belair-cotacao.css">
   <link rel="stylesheet" href="./assets/belair-feedback.css">
   <style id="belair-detail-style">
@@ -21,7 +22,13 @@
     .product-field-label { color: #70819b; display: block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     .product-field-value { display: block; font-size: 1.05rem; margin-top: .35rem; }
     .product-description { line-height: 1.7; margin: 2rem 0 0; }
+    .product-detail-photo { align-items: center; background: #f3f6fb; border-radius: 14px; color: #b7c4d6; display: flex; height: 260px; justify-content: center; margin: 0 0 2rem; overflow: hidden; }
+    .product-detail-photo img { display: block; height: 100%; object-fit: contain; width: 100%; }
+    .product-detail-photo-empty .fa { font-size: 4.5rem; opacity: .65; }
     .product-back { color: #168ec3; display: inline-block; font-weight: 700; margin-top: 2rem; text-decoration: none; }
+    .product-related { margin: 4rem auto 0; max-width: 880px; }
+    .product-related-title { color: #001f5b; font-size: clamp(1.4rem, 3vw, 2rem); margin: 0 0 1.8rem; text-align: center; }
+    .product-related-title .product-related-session { color: #168ec3; }
     @media (max-width: 575px) { .product-page { padding: 2.5rem 1rem; } .product-grid { display: block; } .product-field, .product-field:nth-child(even) { padding-left: 0; padding-right: 0; } }
   </style>
 </head>
@@ -32,16 +39,56 @@
     <div v-if="flashVisible" class="belair-flash" role="status" aria-live="polite"><span class="fa fa-check" aria-hidden="true"></span><span>Produto colocado na cotação</span></div>
     <div class="product-card" v-if="product">
       <span class="product-kicker">Detalhes do produto</span><h1 class="product-title">{{ product.descricao || 'Produto Belair' }}</h1>
+      <div class="product-detail-photo" :class="{ 'product-detail-photo-empty': !product.img }">
+        <img v-if="product.img" :src="`assets/img/produtos/${product.img}`" :alt="product.descricao || 'Produto Belair'">
+        <span v-else class="fa fa-camera" aria-hidden="true"></span>
+      </div>
       <div class="product-grid">
         <div class="product-field"><span class="product-field-label">Código Belair</span><span class="product-field-value">{{ product.numero_belair || '—' }}</span></div>
         <div class="product-field"><span class="product-field-label">Código OEM</span><span class="product-field-value">{{ product.numero_oem || '—' }}</span></div>
         <div class="product-field"><span class="product-field-label">Montadora</span><span class="product-field-value">{{ product.montadora || '—' }}</span></div>
         <div class="product-field"><span class="product-field-label">Aplicação</span><span class="product-field-value">{{ product.aplicacao || '—' }}</span></div>
       </div>
-      <button class="product-budget-button product-detail-budget" type="button" @click="addToBudget"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
+      <button class="product-budget-button product-detail-budget" type="button" @click="addToBudget(product)"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
       <p class="product-description" v-if="product.descricao">{{ product.descricao }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a>
     </div>
     <div class="product-card" v-else><p role="status">{{ loading ? 'Carregando produto…' : error }}</p><a class="product-back" href="pesquisa.html">← Volta para pesquisa.</a></div>
+
+    <div v-if="relatedLoading" class="catalog-status catalog-loading" role="status">Carregando produtos da sessão…</div>
+    <div v-else-if="relatedProducts.length" class="product-related">
+      <h2 class="product-related-title">Mais produtos da sessão <span class="product-related-session">{{ sessionName || 'deste produto' }}</span></h2>
+      <ul class="product-related-list">
+        <li v-for="product in pagedRelated" :key="product.id">
+          <a class="product-related-item" :href="`detalhe.html?id=${product.id}`" :style="{ '--session-color': sessionColor }">
+            <span class="product-related-code">{{ product.numero_belair || '—' }}</span>
+            <span class="product-related-main"
+              ><span class="product-related-title-text">{{ product.descricao || 'Produto Belair' }}</span
+              ><span class="product-related-meta"
+                >{{ product.montadora || 'Aplicação não informada' }} · {{
+                product.aplicacao || 'Consulte os detalhes' }}</span
+              ></span
+            ><span class="product-related-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+      <nav v-if="relatedTotalPages > 1" class="catalog-pagination mt-4" aria-label="Paginação de produtos da sessão">
+        <ul class="pagination justify-content-center mb-2">
+          <li class="page-item" :class="{ disabled: relatedPage <= 1 }">
+            <a class="page-link" href="#" aria-label="Anterior" @click.prevent="goToRelated(relatedPage - 1)">&laquo;</a>
+          </li>
+          <li class="page-item" v-for="n in relatedPages" :key="n"
+              :class="{ active: n === relatedPage, disabled: typeof n === 'string' }">
+            <a class="page-link" href="#" @click.prevent="goToRelated(n)">{{ n }}</a>
+          </li>
+          <li class="page-item" :class="{ disabled: relatedPage >= relatedTotalPages }">
+            <a class="page-link" href="#" aria-label="Próxima" @click.prevent="goToRelated(relatedPage + 1)">&raquo;</a>
+          </li>
+        </ul>
+        <p class="text-center text-secondary small mb-0">
+          Mostrando {{ pagedRelated.length }} de {{ relatedProducts.length }} produto(s)
+        </p>
+      </nav>
+    </div>
   </main>
 
   <div id="site-rodape"></div>
@@ -86,6 +133,9 @@
           var estilo = document.getElementById('belair-detail-style');
           if (estilo) document.head.appendChild(estilo);
 
+          var produtosCss = document.getElementById('belair-products-css');
+          if (produtosCss) document.head.appendChild(produtosCss);
+
           document.getElementById('site-topo').innerHTML = topoDoc.body.innerHTML;
 
           var rodapeDoc = new DOMParser().parseFromString(rodape, 'text/html');
@@ -102,11 +152,50 @@
     })();
   </script>
   <script>
-    Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.', flashVisible: false, flashTimer: null }), methods: {
-      addToBudget() { if (!this.product) return; window.BelairOrcamento.add(this.product); this.flashVisible = true; window.clearTimeout(this.flashTimer); this.flashTimer = window.setTimeout(() => { this.flashVisible = false; }, 3000); }
+    Vue.createApp({ data: () => ({ product: null, loading: true, error: 'Produto não encontrado.', flashVisible: false, flashTimer: null, relatedProducts: [], relatedLoading: false, sessionName: '', sessionColor: '#28a9e0', relatedPage: 1, relatedPerPage: 25 }), computed: {
+      relatedTotalPages() { return Math.max(1, Math.ceil(this.relatedProducts.length / this.relatedPerPage)); },
+      pagedRelated() { const inicio = (this.relatedPage - 1) * this.relatedPerPage; return this.relatedProducts.slice(inicio, inicio + this.relatedPerPage); },
+      relatedPages() {
+        const total = this.relatedTotalPages, atual = this.relatedPage, lista = [];
+        if (total <= 7) { for (let i = 1; i <= total; i++) lista.push(i); return lista; }
+        lista.push(1);
+        if (atual > 3) lista.push('…');
+        for (let i = Math.max(2, atual - 1); i <= Math.min(total - 1, atual + 1); i++) lista.push(i);
+        if (atual < total - 2) lista.push('…');
+        lista.push(total);
+        return lista;
+      }
+    }, methods: {
+      validSessionColor(value) {
+        const color = String(value || '').trim();
+        return /^#[0-9a-f]{6}$/i.test(color) ? color : '#28a9e0';
+      },
+      addToBudget(product) { if (!product) return; window.BelairOrcamento.add(product); this.flashVisible = true; window.clearTimeout(this.flashTimer); this.flashTimer = window.setTimeout(() => { this.flashVisible = false; }, 3000); },
+      goToRelated(n) { if (typeof n !== 'number' || n < 1 || n > this.relatedTotalPages || n === this.relatedPage) return; this.relatedPage = n; window.scrollTo({ top: document.querySelector('.product-related')?.offsetTop - 80 || 0, behavior: 'smooth' }); }
     }, async mounted() {
       const id = new URLSearchParams(window.location.search).get('id'); if (!id) { this.loading = false; return; }
-      try { const response = await fetch(`api/produto.php?id=${encodeURIComponent(id)}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error); this.product = payload.item; }
+      try {
+        const response = await fetch(`api/produto.php?id=${encodeURIComponent(id)}`);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error);
+        this.product = payload.item;
+        if (this.product && this.product.sessao) {
+          try {
+            const menuResponse = await fetch('api/menu.php');
+            const menuPayload = await menuResponse.json();
+            const sessao = (menuPayload.items || []).find(item => String(item.id) === String(this.product.sessao));
+            if (sessao) { this.sessionName = sessao.sessao; this.sessionColor = this.validSessionColor(sessao.cor_hex); }
+          } catch (error) { console.error('Sessão:', error); }
+          this.relatedLoading = true;
+          try {
+            const relResponse = await fetch(`api/produtos.php?sessao=${encodeURIComponent(this.product.sessao)}`);
+            const relPayload = await relResponse.json();
+            if (!relResponse.ok) throw new Error(relPayload.error);
+            this.relatedProducts = (relPayload.items || []).filter(item => String(item.id) !== String(this.product.id));
+            this.relatedPage = 1;
+          } catch (error) { console.error('Produtos da sessão:', error); } finally { this.relatedLoading = false; }
+        }
+      }
       catch (error) { this.error = error.message || 'Não foi possível carregar o produto.'; } finally { this.loading = false; }
     }}).mount('#product-app');
   </script>

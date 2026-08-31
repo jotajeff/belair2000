@@ -21,7 +21,10 @@
       <div class="catalog-grid">
         <article class="product-card" v-for="product in pagedProducts" :key="product.id" :style="{ '--session-color': sessionColor }">
           <div class="product-card-top"><div class="product-code">{{ product.numero_belair || '—' }}</div><div class="product-oem">{{ product.numero_oem || 'OEM não informado' }}</div><div class="product-brand">{{ product.montadora || '—' }}</div></div>
-          <div class="product-photo" aria-label="Foto não cadastrada"><span class="fa fa-camera" aria-hidden="true"></span></div>
+          <div class="product-photo" :class="{ 'product-photo-empty': !product.img }" :aria-label="product.img ? 'Foto do produto' : 'Foto não cadastrada'">
+            <img v-if="product.img" :src="`assets/img/produtos/${product.img}`" :alt="product.descricao || 'Produto Belair'" loading="lazy">
+            <span v-else class="fa fa-camera" aria-hidden="true"></span>
+          </div>
           <div class="product-application-label">APLICAÇÃO</div>
           <div class="product-card-body"><p class="product-description">{{ product.descricao || 'Descrição não informada' }}</p><p class="product-application">{{ product.aplicacao || 'Aplicação não informada' }}</p></div>
           <button class="product-budget-button" type="button" @click="addToBudget(product)"><span class="fa fa-pencil" aria-hidden="true"></span><span>Colocar na cotação</span></button>
