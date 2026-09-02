@@ -52,6 +52,9 @@
 .rep-modal-value { font-size: 1rem; word-break: break-word; }
 .rep-modal-value a { color: #168ec3; text-decoration: none; }
 .rep-modal-value a:hover { text-decoration: underline; }
+#repModal .modal-dialog { margin: 1.75rem auto; max-height: 85vh; }
+#repModal .modal-content { max-height: 85vh; }
+#repModal .modal-body { overflow-y: auto; }
 .rep-table-title .fa,
 .rep-map-title .fa,
 .rep-panel-title .fa,
