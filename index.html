@@ -536,5 +536,35 @@
       },
     }).mount("#product-menu");
   </script>
+  <script>
+    (function () {
+      function registrarVisita() {
+        var pagina = window.location.pathname.split("/").pop() || "index.html";
+        var titulo = document.title || "";
+        var corpo = JSON.stringify({ pagina: pagina, titulo: titulo });
+        try {
+          if (navigator.sendBeacon) {
+            var blob = new Blob([corpo], { type: "application/json" });
+            navigator.sendBeacon("./api/visita.php", blob);
+          } else {
+            fetch("./api/visita.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: corpo,
+              keepalive: true,
+            });
+          }
+        } catch (error) {
+          console.error("Registro de visita:", error);
+        }
+      }
+
+      if (document.readyState === "complete" || document.readyState === "interactive") {
+        registrarVisita();
+      } else {
+        window.addEventListener("load", registrarVisita);
+      }
+    })();
+  </script>
 </body>
 </html>
