@@ -47,7 +47,7 @@ try {
     if ($paginaId === false || $paginaId === null) {
         $stmt = $pdo->prepare(
             'INSERT INTO bl_tbPagina (pagina, titulo, visitas, primeira_visita, ultima_visita)
-             VALUES (:pagina, :titulo, 1, NOW(), NOW())'
+             VALUES (:pagina, :titulo, 0, NOW(), NULL)'
         );
         $stmt->execute(['pagina' => $pagina, 'titulo' => $titulo === '' ? null : $titulo]);
         $paginaId = (int) $pdo->lastInsertId();
@@ -55,13 +55,28 @@ try {
         $paginaId = (int) $paginaId;
 
         $stmt = $pdo->prepare(
-            'UPDATE bl_tbPagina
-                SET visitas = visitas + 1, ultima_visita = NOW(),
-                    titulo = COALESCE(:titulo, titulo)
-              WHERE id = :id'
+            'UPDATE bl_tbPagina SET titulo = COALESCE(:titulo, titulo) WHERE id = :id'
         );
         $stmt->execute(['titulo' => $titulo === '' ? null : $titulo, 'id' => $paginaId]);
     }
+
+    $stmt = $pdo->prepare(
+        'SELECT id FROM bl_tbVisita
+          WHERE id_pagina = :id_pagina AND ip = :ip AND DATE(data_visita) = CURDATE()
+          LIMIT 1'
+    );
+    $stmt->execute(['id_pagina' => $paginaId, 'ip' => $ip]);
+
+    if ($stmt->fetchColumn() !== false) {
+        jsonResponse(['ok' => true, 'duplicada' => true]);
+    }
+
+    $stmt = $pdo->prepare(
+        'UPDATE bl_tbPagina
+            SET visitas = visitas + 1, ultima_visita = NOW()
+          WHERE id = :id'
+    );
+    $stmt->execute(['id' => $paginaId]);
 
     $stmt = $pdo->prepare(
         'INSERT INTO bl_tbVisita (id_pagina, ip, user_agent, referer, data_visita)
